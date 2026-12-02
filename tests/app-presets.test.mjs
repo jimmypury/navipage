@@ -180,10 +180,18 @@ test("默认请求 reject 时使用内置默认数组，不再次请求也不抛
 test("默认请求 response.ok 为 false 时使用内置默认数组，不再次请求也不抛出", async () => {
   const options = vueOptions;
   const requests = [];
+  let jsonCalls = 0;
   const restore = stubGlobals({
     fetchImpl: async (url) => {
       requests.push({ url });
-      return { ok: false, status: 404, json: async () => ({}) };
+      return {
+        ok: false,
+        status: 404,
+        json: async () => {
+          jsonCalls += 1;
+          return {};
+        },
+      };
     },
   });
   try {
@@ -197,6 +205,9 @@ test("默认请求 response.ok 为 false 时使用内置默认数组，不再次
     }
 
     assert.equal(requests.length, 1, "HTTP 失败后不应重试");
+    // 若删除 response.ok 检查，空对象会走成功分支并恰好得到与内置回退相同的值，
+    // 因此必须断言失败响应的响应体从未被解析。
+    assert.equal(jsonCalls, 0, "HTTP 失败时不应解析响应体");
     assert.deepEqual(
       host.searchEngines.map((e) => e.id),
       BUILTIN_ENGINE_IDS,
@@ -208,16 +219,63 @@ test("默认请求 response.ok 为 false 时使用内置默认数组，不再次
   }
 });
 
+test("默认请求成功但响应体解析失败时使用内置默认数组，只请求一次且不抛出", async () => {
+  const options = vueOptions;
+  const requests = [];
+  const restore = stubGlobals({
+    fetchImpl: async (url) => {
+      requests.push({ url });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected token < in JSON at position 0");
+        },
+      };
+    },
+  });
+  try {
+    const host = createHost(options);
+    const originalError = console.error;
+    const logged = [];
+    console.error = (...args) => logged.push(args);
+    try {
+      await host.loadConfig();
+    } finally {
+      console.error = originalError;
+    }
+
+    assert.equal(requests.length, 1, "解析失败后不应重试");
+    assert.equal(logged.length, 1, "解析失败应记录一次错误");
+    assert.equal(host.searchEngines.length, BUILTIN_ENGINE_IDS.length);
+    assert.deepEqual(
+      host.searchEngines.map((e) => e.id),
+      BUILTIN_ENGINE_IDS,
+    );
+    assert.deepEqual(host.modules, host.getDefaultModules());
+    assert.equal(host.selectedSearchEngineId, 1);
+    assert.equal(host.bgColor, "#46a3ff");
+    assert.equal(host.bgOpacity, 0.5);
+  } finally {
+    restore();
+  }
+});
+
 test("有效本地配置存在时不请求默认 JSON 并保留选中引擎与背景", async () => {
   const options = vueOptions;
+  // 两个引擎且选中第二项：若本地配置被忽略或选中项被重置为首项，
+  // selectedSearchEngineId 都不再是 12。
   const saved = {
-    searchEngines: [{ id: 7, name: "Saved", searchUrl: "https://s.example/", homeUrl: "https://s.example/", queryParam: "q", icon: "fa-search" }],
+    searchEngines: [
+      { id: 11, name: "Saved first", searchUrl: "https://s1.example/", homeUrl: "https://s1.example/", queryParam: "q", icon: "fa-search" },
+      { id: 12, name: "Saved second", searchUrl: "https://s2.example/", homeUrl: "https://s2.example/", queryParam: "q", icon: "fa-search" },
+    ],
     modules: [{ id: 4, title: "Saved module", links: [] }],
     bgColor: "#123456",
     bgImageUrl: "",
     bgImageData: "",
     bgOpacity: 0.8,
-    selectedSearchEngineId: 7,
+    selectedSearchEngineId: 12,
   };
   const requests = [];
   const restore = stubGlobals({
@@ -234,7 +292,7 @@ test("有效本地配置存在时不请求默认 JSON 并保留选中引擎与�
     assert.equal(requests.length, 0, "有有效本地配置时不应请求默认 JSON");
     assert.deepEqual(host.searchEngines, saved.searchEngines);
     assert.deepEqual(host.modules, saved.modules);
-    assert.equal(host.selectedSearchEngineId, 7);
+    assert.equal(host.selectedSearchEngineId, 12, "应保留保存的选中引擎（第二项）");
     assert.equal(host.bgColor, "#123456");
     assert.equal(host.bgOpacity, 0.8);
   } finally {
