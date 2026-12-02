@@ -48,7 +48,6 @@ createApp({
       // 预设配置
       presets: [
         { name: "开发", key: "default" },
-        { name: "二次元与游戏", key: "life" },
         { name: "默认配置_old", key: "default_old" },
         { name: "极简配置_old", key: "minimal_old" },
         { name: "完整配置_old", key: "full_old" },

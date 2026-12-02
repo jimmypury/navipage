@@ -62,23 +62,9 @@ const COMMON_TOP_LEVEL_FIELDS = [
   "bgOpacity",
 ];
 
-const NEW_CONFIG_FILES = ["default.json", "life.json"];
+const NEW_CONFIG_FILES = ["default.json"];
 const OLD_CONFIG_FILES = Object.keys(OLD_CONFIG_NAMES);
-
-// 本任务产出四份 JSON；life.json 由后续任务生成，尚不存在时跳过而不是失败。
-const optionalNewConfigFiles = NEW_CONFIG_FILES.filter((file) => {
-  try {
-    readConfig(file);
-    return false;
-  } catch (error) {
-    if (error.code === "ENOENT") return true;
-    throw error;
-  }
-});
-const existingNewConfigFiles = NEW_CONFIG_FILES.filter(
-  (file) => !optionalNewConfigFiles.includes(file),
-);
-const ALL_CONFIG_FILES = [...existingNewConfigFiles, ...OLD_CONFIG_FILES];
+const ALL_CONFIG_FILES = [...NEW_CONFIG_FILES, ...OLD_CONFIG_FILES];
 
 test("共有顶层字段、数组结构与数值 ID", () => {
   for (const file of ALL_CONFIG_FILES) {
@@ -147,7 +133,7 @@ test("模块 ID 与模块内链接 ID 连续递增，URL 不重复", () => {
 });
 
 test("新预设的 selectedSearchEngineId 指向首个 Google", () => {
-  for (const file of existingNewConfigFiles) {
+  for (const file of NEW_CONFIG_FILES) {
     const config = readConfig(file);
     assert.ok(Object.hasOwn(config, "selectedSearchEngineId"), `${file} 缺少 selectedSearchEngineId`);
     const first = config.searchEngines[0];
@@ -162,9 +148,6 @@ test("新预设的 selectedSearchEngineId 指向首个 Google", () => {
 });
 
 test("开发配置包含设计文档 Work 表中的全部 37 个模块", () => {
-  if (!existingNewConfigFiles.includes("default.json")) {
-    assert.fail("configs/default.json 尚不存在");
-  }
   const config = readConfig("default.json");
   assert.equal(config.name, "开发");
   assert.deepEqual(
