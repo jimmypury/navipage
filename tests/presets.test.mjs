@@ -5,6 +5,14 @@ import { readFileSync } from "node:fs";
 const readConfig = (file) =>
   JSON.parse(readFileSync(new URL(`../configs/${file}`, import.meta.url), "utf8"));
 
+// 独立的 Font Awesome 4.7.0 图标类名白名单（见 tests/fixtures/README.md）。
+// 静态数据，不从被测配置生成，测试期间不发网络请求。
+const FA_4_7_0_ICONS = new Set(
+  readFileSync(new URL("./fixtures/font-awesome-4.7.0-icons.txt", import.meta.url), "utf8")
+    .split("\n")
+    .filter((line) => line.length > 0),
+);
+
 // 设计文档 Work 预设的全部模块标题，顺序固定。
 const WORK_MODULE_TITLES = [
   "高频工作台",
@@ -86,6 +94,15 @@ test("共有顶层字段、数组结构与数值 ID", () => {
         assert.equal(typeof engine[field], "string", `${where}.${field} 应为字符串`);
       }
       assert.ok(Number.isInteger(engine.id), `${where}.id 应为整数`);
+      // searchUrl 与 homeUrl 必须各自是可解析的绝对 URL；仅检查为字符串会放行空串等无效值。
+      for (const field of ["searchUrl", "homeUrl"]) {
+        assert.ok(engine[field].length > 0, `${where}.${field} 不应为空`);
+        assert.doesNotThrow(() => new URL(engine[field]), `${where}.${field} 无法解析: ${engine[field]}`);
+        assert.ok(
+          /^https?:$/.test(new URL(engine[field]).protocol),
+          `${where}.${field} 应为 http(s) 绝对 URL: ${engine[field]}`,
+        );
+      }
     });
 
     config.modules.forEach((mod, index) => {
@@ -155,6 +172,31 @@ test("开发配置包含设计文档 Work 表中的全部 37 个模块", () => {
     WORK_MODULE_TITLES,
   );
   assert.equal(config.modules.length, 37);
+});
+
+test("开发配置的图标全部为 Font Awesome 4.7.0 可用类名", () => {
+  // 仅针对新开发配置；旧配置按原结构（iconType 为 fa 或 image）校验，不在此约束范围内。
+  assert.ok(FA_4_7_0_ICONS.size > 0, "Font Awesome 4.7.0 白名单不应为空");
+
+  const config = readConfig("default.json");
+  const assertFaIcon = (icon, where) => {
+    assert.equal(typeof icon, "string", `${where}.icon 应为字符串`);
+    assert.ok(icon.length > 0, `${where}.icon 不应为空`);
+    assert.match(icon, /^fa-[a-z0-9-]+$/, `${where}.icon 应为 Font Awesome 类名: ${icon}`);
+    assert.ok(FA_4_7_0_ICONS.has(icon), `${where}.icon 不是 Font Awesome 4.7.0 可用类名: ${icon}`);
+  };
+
+  config.searchEngines.forEach((engine, index) => {
+    assertFaIcon(engine.icon, `default.json searchEngines[${index}](${engine.name})`);
+  });
+
+  for (const mod of config.modules) {
+    mod.links.forEach((link, linkIndex) => {
+      const where = `default.json modules[${mod.id}](${mod.title}).links[${linkIndex}](${link.title})`;
+      assert.equal(link.iconType, "fa", `${where}.iconType 应为 fa`);
+      assertFaIcon(link.icon, where);
+    });
+  }
 });
 
 test("旧配置按原始结构保留且名称带 _old 后缀", () => {

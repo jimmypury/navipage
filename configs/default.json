@@ -662,7 +662,7 @@
         {
           "id": 5,
           "title": "Argo Workflows",
-          "url": "https://argoproj.github.io/workflows-docs/",
+          "url": "https://argo-workflows.readthedocs.io/en/latest/",
           "icon": "fa-sitemap",
           "iconType": "fa"
         },
