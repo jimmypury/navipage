@@ -1,16 +1,8 @@
 {
-  "name": "默认配置",
+  "name": "开发",
   "searchEngines": [
     {
       "id": 1,
-      "name": "Baidu",
-      "searchUrl": "https://www.baidu.com/s",
-      "homeUrl": "https://www.baidu.com",
-      "queryParam": "wd",
-      "icon": "fa-search"
-    },
-    {
-      "id": 2,
       "name": "Google",
       "searchUrl": "https://www.google.com/search",
       "homeUrl": "https://www.google.com",
@@ -18,141 +10,88 @@
       "icon": "fa-google"
     },
     {
-      "id": 3,
+      "id": 2,
       "name": "Bing",
       "searchUrl": "https://www.bing.com/search",
       "homeUrl": "https://www.bing.com",
       "queryParam": "q",
       "icon": "fa-bold"
+    },
+    {
+      "id": 3,
+      "name": "Baidu",
+      "searchUrl": "https://www.baidu.com/s",
+      "homeUrl": "https://www.baidu.com",
+      "queryParam": "wd",
+      "icon": "fa-search"
+    },
+    {
+      "id": 4,
+      "name": "GitHub",
+      "searchUrl": "https://github.com/search",
+      "homeUrl": "https://github.com",
+      "queryParam": "q",
+      "icon": "fa-github"
     }
   ],
   "modules": [
     {
       "id": 1,
-      "title": "日常 - 国内",
-      "links": [
-        {
-          "id": 1,
-          "title": "知乎",
-          "url": "https://www.zhihu.com/",
-          "icon": "fa-comments",
-          "iconType": "fa"
-        },
-        {
-          "id": 2,
-          "title": "BiliBili",
-          "url": "https://www.bilibili.com/",
-          "icon": "fa-video-camera",
-          "iconType": "fa"
-        },
-        {
-          "id": 3,
-          "title": "AcFun",
-          "url": "http://www.acfun.cn/",
-          "icon": "fa-video-camera",
-          "iconType": "fa"
-        },
-        {
-          "id": 4,
-          "title": "网易云音乐",
-          "url": "https://music.163.com/",
-          "icon": "fa-music",
-          "iconType": "fa"
-        },
-        {
-          "id": 5,
-          "title": "Bangumi",
-          "url": "https://bangumi.tv/",
-          "icon": "fa-comments",
-          "iconType": "fa"
-        },
-        {
-          "id": 6,
-          "title": "SF轻小说",
-          "url": "https://book.sfacg.com/",
-          "icon": "fa-book",
-          "iconType": "fa"
-        },
-        {
-          "id": 7,
-          "title": "小米社区",
-          "url": "https://www.xiaomi.cn/",
-          "icon": "fa-comments",
-          "iconType": "fa"
-        }
-      ]
-    },
-    {
-      "id": 2,
-      "title": "日常 - 国外",
-      "links": [
-        {
-          "id": 1,
-          "title": "Youtube",
-          "url": "https://www.youtube.com/",
-          "icon": "fa-youtube",
-          "iconType": "fa"
-        },
-        {
-          "id": 2,
-          "title": "Twitter",
-          "url": "https://www.twitter.com/",
-          "icon": "fa-twitter",
-          "iconType": "fa"
-        },
-        {
-          "id": 3,
-          "title": "Facebook",
-          "url": "https://www.facebook.com/",
-          "icon": "fa-facebook",
-          "iconType": "fa"
-        },
-        {
-          "id": 4,
-          "title": "Telegram",
-          "url": "https://telegram.org/",
-          "icon": "fa-telegram",
-          "iconType": "fa"
-        },
-        {
-          "id": 5,
-          "title": "Pixiv",
-          "url": "https://www.pixiv.net/",
-          "icon": "fa-picture-o",
-          "iconType": "fa"
-        },
-        {
-          "id": 6,
-          "title": "iCloud",
-          "url": "https://www.icloud.com/",
-          "icon": "fa-cloud",
-          "iconType": "fa"
-        },
-        {
-          "id": 7,
-          "title": "Dropbox",
-          "url": "https://www.dropbox.com/",
-          "icon": "fa-dropbox",
-          "iconType": "fa"
-        },
-        {
-          "id": 8,
-          "title": "OneDrive",
-          "url": "https://onedrive.live.com/",
-          "icon": "fa-cloud",
-          "iconType": "fa"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "title": "代码",
+      "title": "高频工作台",
       "links": [
         {
           "id": 1,
           "title": "GitHub",
           "url": "https://github.com/",
           "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "StackOverflow",
+          "url": "https://stackoverflow.com/",
+          "icon": "fa-stack-overflow",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "ChatGPT",
+          "url": "https://chatgpt.com/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Gmail",
+          "url": "https://mail.google.com/mail/",
+          "icon": "fa-envelope-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Notion",
+          "url": "https://www.notion.so/",
+          "icon": "fa-file-text-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "DeepL",
+          "url": "https://www.deepl.com/translator",
+          "icon": "fa-language",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "代码托管与 CI/CD",
+      "links": [
+        {
+          "id": 1,
+          "title": "GitLab",
+          "url": "https://gitlab.com/",
+          "icon": "fa-gitlab",
           "iconType": "fa"
         },
         {
@@ -164,9 +103,1889 @@
         },
         {
           "id": 3,
-          "title": "GitLab",
-          "url": "https://gitlab.com/",
+          "title": "Codeberg",
+          "url": "https://codeberg.org/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Gitea",
+          "url": "https://gitea.com/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Bitbucket",
+          "url": "https://bitbucket.org/",
+          "icon": "fa-bitbucket",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Git",
+          "url": "https://git-scm.com/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "GitHub Actions",
+          "url": "https://github.com/features/actions",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "GitLab CI/CD",
+          "url": "https://docs.gitlab.com/ci/",
           "icon": "fa-gitlab",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "Jenkins",
+          "url": "https://www.jenkins.io/",
+          "icon": "fa-gears",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "Conventional Commits",
+          "url": "https://www.conventionalcommits.org/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "AI 助手与模型平台",
+      "links": [
+        {
+          "id": 1,
+          "title": "OpenAI Platform",
+          "url": "https://platform.openai.com/",
+          "icon": "fa-cubes",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Anthropic Claude Docs",
+          "url": "https://docs.anthropic.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Google Gemini API",
+          "url": "https://ai.google.dev/gemini-api/docs",
+          "icon": "fa-google",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "GitHub Copilot Docs",
+          "url": "https://docs.github.com/copilot",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "DeepSeek API Docs",
+          "url": "https://api-docs.deepseek.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "OpenRouter Docs",
+          "url": "https://openrouter.ai/docs",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Modal Docs",
+          "url": "https://modal.com/docs",
+          "icon": "fa-book",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "NVIDIA / CUDA",
+      "links": [
+        {
+          "id": 1,
+          "title": "NVIDIA Developer",
+          "url": "https://developer.nvidia.com/",
+          "icon": "fa-microchip",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "CUDA Toolkit Docs",
+          "url": "https://docs.nvidia.com/cuda/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "CUDA C++ Programming Guide",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/index.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "NCCL Docs",
+          "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "TensorRT Docs",
+          "url": "https://docs.nvidia.com/tensorrt/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "cuDNN Docs",
+          "url": "https://docs.nvidia.com/deeplearning/cudnn/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Triton Inference Server",
+          "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Nsight Systems",
+          "url": "https://docs.nvidia.com/nsight-systems/",
+          "icon": "fa-tachometer",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "Nsight Compute",
+          "url": "https://docs.nvidia.com/nsight-compute/",
+          "icon": "fa-tachometer",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "NGC Catalog",
+          "url": "https://catalog.ngc.nvidia.com/",
+          "icon": "fa-cubes",
+          "iconType": "fa"
+        },
+        {
+          "id": 11,
+          "title": "NVIDIA Dynamo",
+          "url": "https://docs.nvidia.com/dynamo/latest/",
+          "icon": "fa-cubes",
+          "iconType": "fa"
+        },
+        {
+          "id": 12,
+          "title": "NVIDIA NIXL",
+          "url": "https://github.com/ai-dynamo/nixl",
+          "icon": "fa-github",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "AMD / Intel GPU 计算",
+      "links": [
+        {
+          "id": 1,
+          "title": "ROCm Docs",
+          "url": "https://rocm.docs.amd.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "HIP Docs",
+          "url": "https://rocm.docs.amd.com/projects/HIP/en/latest/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "ROCm GitHub",
+          "url": "https://github.com/ROCm/ROCm",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "oneAPI Overview",
+          "url": "https://www.intel.com/content/www/us/en/docs/oneapi/overview-guide/2025-1/overview.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "oneAPI GPU Optimization Guide",
+          "url": "https://www.intel.com/content/www/us/en/docs/oneapi/optimization-guide-gpu/2025-1/overview.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Intel Extension for PyTorch",
+          "url": "https://intel.github.io/intel-extension-for-pytorch/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Intel Gaudi Docs",
+          "url": "https://docs.habana.ai/en/latest/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "机器学习框架与模型生态",
+      "links": [
+        {
+          "id": 1,
+          "title": "PyTorch",
+          "url": "https://pytorch.org/",
+          "icon": "fa-fire",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "JAX Docs",
+          "url": "https://docs.jax.dev/en/latest/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "TensorFlow",
+          "url": "https://www.tensorflow.org/",
+          "icon": "fa-cubes",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Triton Language",
+          "url": "https://triton-lang.org/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Hugging Face",
+          "url": "https://huggingface.co/",
+          "icon": "fa-heart",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Transformers Docs",
+          "url": "https://huggingface.co/docs/transformers/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "PEFT Docs",
+          "url": "https://huggingface.co/docs/peft/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Accelerate Docs",
+          "url": "https://huggingface.co/docs/accelerate/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "ModelScope",
+          "url": "https://modelscope.cn/",
+          "icon": "fa-cubes",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "分布式训练",
+      "links": [
+        {
+          "id": 1,
+          "title": "DeepSpeed",
+          "url": "https://www.deepspeed.ai/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Megatron Core",
+          "url": "https://docs.nvidia.com/megatron-core/developer-guide/latest/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "PyTorch FSDP",
+          "url": "https://docs.pytorch.org/docs/stable/fsdp.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "TorchTitan",
+          "url": "https://github.com/pytorch/torchtitan",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Ray Train",
+          "url": "https://docs.ray.io/en/latest/train/train.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "LLM 推理与本地运行",
+      "links": [
+        {
+          "id": 1,
+          "title": "vLLM Docs",
+          "url": "https://docs.vllm.ai/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "SGLang Docs",
+          "url": "https://docs.sglang.ai/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "TensorRT-LLM Docs",
+          "url": "https://nvidia.github.io/TensorRT-LLM/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "LMDeploy Docs",
+          "url": "https://lmdeploy.readthedocs.io/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "llama.cpp",
+          "url": "https://github.com/ggml-org/llama.cpp",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Ollama",
+          "url": "https://ollama.com/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Xinference Docs",
+          "url": "https://inference.readthedocs.io/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "NVIDIA NIM",
+          "url": "https://docs.nvidia.com/nim/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "AI on Kubernetes",
+      "links": [
+        {
+          "id": 1,
+          "title": "Ray Docs",
+          "url": "https://docs.ray.io/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "KubeRay",
+          "url": "https://docs.ray.io/en/latest/cluster/kubernetes.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Kueue",
+          "url": "https://kueue.sigs.k8s.io/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Kubeflow Docs",
+          "url": "https://www.kubeflow.org/docs/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "KServe",
+          "url": "https://kserve.github.io/website/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "NVIDIA GPU Operator",
+          "url": "https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "NVIDIA Run:ai",
+          "url": "https://docs.run.ai/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "MLOps 与数据版本",
+      "links": [
+        {
+          "id": 1,
+          "title": "MLflow Docs",
+          "url": "https://mlflow.org/docs/latest/",
+          "icon": "fa-flask",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Weights & Biases / CoreWeave Forge",
+          "url": "https://docs.wandb.ai/",
+          "icon": "fa-line-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "DVC",
+          "url": "https://dvc.org/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "LakeFS",
+          "url": "https://docs.lakefs.io/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Label Studio",
+          "url": "https://labelstud.io/guide/",
+          "icon": "fa-tags",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "云原生与可观测性",
+      "links": [
+        {
+          "id": 1,
+          "title": "Kubernetes",
+          "url": "https://kubernetes.io/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Docker",
+          "url": "https://docs.docker.com/",
+          "icon": "fa-ship",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Docker Hub",
+          "url": "https://hub.docker.com/",
+          "icon": "fa-ship",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Helm",
+          "url": "https://helm.sh/docs/",
+          "icon": "fa-anchor",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Argo Workflows",
+          "url": "https://argoproj.github.io/workflows-docs/",
+          "icon": "fa-sitemap",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Prometheus",
+          "url": "https://prometheus.io/docs/",
+          "icon": "fa-fire",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Grafana",
+          "url": "https://grafana.com/docs/",
+          "icon": "fa-line-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "OpenTelemetry",
+          "url": "https://opentelemetry.io/docs/",
+          "icon": "fa-line-chart",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "GPU 监控与性能分析",
+      "links": [
+        {
+          "id": 1,
+          "title": "NVIDIA DCGM",
+          "url": "https://docs.nvidia.com/datacenter/dcgm/latest/",
+          "icon": "fa-tachometer",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "DCGM Exporter",
+          "url": "https://github.com/NVIDIA/dcgm-exporter",
+          "icon": "fa-github",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "AI 论文、评测与深度内容",
+      "links": [
+        {
+          "id": 1,
+          "title": "arXiv",
+          "url": "https://arxiv.org/",
+          "icon": "fa-file-pdf-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Hugging Face Papers",
+          "url": "https://huggingface.co/papers",
+          "icon": "fa-file-text-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Semantic Scholar",
+          "url": "https://www.semanticscholar.org/",
+          "icon": "fa-graduation-cap",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "OpenReview",
+          "url": "https://openreview.net/",
+          "icon": "fa-graduation-cap",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Lil'Log",
+          "url": "https://lilianweng.github.io/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "MLPerf",
+          "url": "https://mlcommons.org/benchmarks/mlperf/",
+          "icon": "fa-trophy",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "alphaXiv",
+          "url": "https://www.alphaxiv.org/",
+          "icon": "fa-file-text-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "SemiAnalysis",
+          "url": "https://semianalysis.com/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "LMSYS Blog",
+          "url": "https://lmsys.org/blog/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "AI 官方技术博客",
+      "links": [
+        {
+          "id": 1,
+          "title": "NVIDIA Technical Blog",
+          "url": "https://developer.nvidia.com/blog/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "PyTorch Blog",
+          "url": "https://pytorch.org/blog/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Hugging Face Blog",
+          "url": "https://huggingface.co/blog",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "vLLM Blog",
+          "url": "https://blog.vllm.ai/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Linux 内核",
+      "links": [
+        {
+          "id": 1,
+          "title": "Linux Kernel",
+          "url": "https://www.kernel.org/",
+          "icon": "fa-linux",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "kernel.org Git",
+          "url": "https://git.kernel.org/",
+          "icon": "fa-git",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Kernel Documentation",
+          "url": "https://docs.kernel.org/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "lore.kernel.org",
+          "url": "https://lore.kernel.org/",
+          "icon": "fa-envelope-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Patchwork",
+          "url": "https://patchwork.kernel.org/",
+          "icon": "fa-puzzle-piece",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "linux-firmware",
+          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/",
+          "icon": "fa-git",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Kernel Newbies",
+          "url": "https://kernelnewbies.org/",
+          "icon": "fa-linux",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "内核源码阅读与学习",
+      "links": [
+        {
+          "id": 1,
+          "title": "Bootlin Elixir",
+          "url": "https://elixir.bootlin.com/linux/latest/source",
+          "icon": "fa-search",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Bootlin Docs",
+          "url": "https://bootlin.com/docs/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Linux Kernel Labs",
+          "url": "https://linux-kernel-labs.github.io/master/",
+          "icon": "fa-flask",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "LWN.net",
+          "url": "https://lwn.net/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Bootloader 与安全固件",
+      "links": [
+        {
+          "id": 1,
+          "title": "U-Boot Docs",
+          "url": "https://docs.u-boot.org/en/latest/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "U-Boot Source",
+          "url": "https://source.denx.de/u-boot/u-boot",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "TrustedFirmware",
+          "url": "https://www.trustedfirmware.org/",
+          "icon": "fa-shield",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "TF-A Docs",
+          "url": "https://trustedfirmware-a.readthedocs.io/en/latest/",
+          "icon": "fa-shield",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "OP-TEE Docs",
+          "url": "https://optee.readthedocs.io/en/latest/",
+          "icon": "fa-shield",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "OP-TEE Source",
+          "url": "https://github.com/OP-TEE/optee_os",
+          "icon": "fa-github",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "DeviceTree 与指令集架构",
+      "links": [
+        {
+          "id": 1,
+          "title": "devicetree.org",
+          "url": "https://www.devicetree.org/",
+          "icon": "fa-sitemap",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "DT Specification",
+          "url": "https://www.devicetree.org/specifications/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "dt-schema",
+          "url": "https://github.com/devicetree-org/dt-schema",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "dtc",
+          "url": "https://git.kernel.org/pub/scm/utils/dtc/dtc.git/",
+          "icon": "fa-git",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Arm Developer Documentation",
+          "url": "https://developer.arm.com/Documentation",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Arm Architecture Reference Manual",
+          "url": "https://developer.arm.com/documentation/ddi0487/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Arm Software GitHub",
+          "url": "https://github.com/ARM-software",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "RISC-V International",
+          "url": "https://riscv.org/",
+          "icon": "fa-globe",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "RISC-V Ratified Specs",
+          "url": "https://riscv.org/technical/specifications/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "riscv-isa-manual",
+          "url": "https://github.com/riscv/riscv-isa-manual",
+          "icon": "fa-github",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "构建系统与发行版",
+      "links": [
+        {
+          "id": 1,
+          "title": "Yocto Docs",
+          "url": "https://docs.yoctoproject.org/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Yocto Git",
+          "url": "https://git.yoctoproject.org/",
+          "icon": "fa-git",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "OpenEmbedded",
+          "url": "https://www.openembedded.org/",
+          "icon": "fa-cogs",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "OpenEmbedded Layer Index",
+          "url": "https://layers.openembedded.org/",
+          "icon": "fa-sitemap",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Buildroot",
+          "url": "https://buildroot.org/",
+          "icon": "fa-cogs",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Buildroot Manual",
+          "url": "https://buildroot.org/downloads/manual/manual.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Buildroot GitLab",
+          "url": "https://gitlab.com/buildroot.org/buildroot",
+          "icon": "fa-gitlab",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "OpenWrt",
+          "url": "https://openwrt.org/",
+          "icon": "fa-wifi",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "BusyBox",
+          "url": "https://busybox.net/",
+          "icon": "fa-terminal",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "交叉工具链与 C 库",
+      "links": [
+        {
+          "id": 1,
+          "title": "Bootlin Toolchains",
+          "url": "https://toolchains.bootlin.com/",
+          "icon": "fa-wrench",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Arm GNU Toolchain",
+          "url": "https://developer.arm.com/Tools%20and%20Software/GNU%20Toolchain",
+          "icon": "fa-wrench",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "crosstool-NG",
+          "url": "https://crosstool-ng.github.io/",
+          "icon": "fa-wrench",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "musl libc",
+          "url": "https://musl.libc.org/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "glibc",
+          "url": "https://www.gnu.org/software/libc/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "模拟、调试与烧录",
+      "links": [
+        {
+          "id": 1,
+          "title": "QEMU",
+          "url": "https://www.qemu.org/",
+          "icon": "fa-desktop",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "QEMU Docs",
+          "url": "https://www.qemu.org/docs/master/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "OpenOCD",
+          "url": "https://openocd.org/",
+          "icon": "fa-bug",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "flashrom",
+          "url": "https://www.flashrom.org/",
+          "icon": "fa-flash",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "dfu-util",
+          "url": "https://dfu-util.sourceforge.net/",
+          "icon": "fa-flash",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "imx-mkimage",
+          "url": "https://github.com/nxp-imx/imx-mkimage",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "rkdeveloptool",
+          "url": "https://github.com/rockchip-linux/rkdeveloptool",
+          "icon": "fa-github",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "芯片厂商与 BSP",
+      "links": [
+        {
+          "id": 1,
+          "title": "NXP Documentation",
+          "url": "https://docs.nxp.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "NXP i.MX Linux BSP",
+          "url": "https://docs.nxp.com/bundle/IMX_LINUX_Users_Guide/page/topics/overview.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "nxp-imx GitHub",
+          "url": "https://github.com/nxp-imx",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "TI Processor SDK Linux Docs",
+          "url": "https://software-dl.ti.com/processor-sdk-linux/esd/AM62X/latest/exports/docs/index.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "TI GitHub",
+          "url": "https://github.com/TexasInstruments",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Rockchip Open Source Wiki",
+          "url": "https://opensource.rock-chips.com/wiki_Main_Page",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "rockchip-linux GitHub",
+          "url": "https://github.com/rockchip-linux",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Qualcomm Linux",
+          "url": "https://www.qualcomm.com/developer/software/qualcomm-linux",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "Qualcomm Linux Yocto Docs",
+          "url": "https://docs.qualcomm.com/bundle/publicresource/topics/80-70017-251/overview.html",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "Qualcomm GitHub",
+          "url": "https://github.com/quic",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 11,
+          "title": "Raspberry Pi Documentation",
+          "url": "https://www.raspberrypi.com/documentation/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 12,
+          "title": "raspberrypi/linux",
+          "url": "https://github.com/raspberrypi/linux",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 13,
+          "title": "STM32MPU Wiki",
+          "url": "https://wiki.st.com/stm32mpu/wiki/Main_Page",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 14,
+          "title": "STMicroelectronics GitHub",
+          "url": "https://github.com/STMicroelectronics",
+          "icon": "fa-github",
+          "iconType": "fa"
+        },
+        {
+          "id": 15,
+          "title": "NVIDIA Jetson Docs",
+          "url": "https://docs.nvidia.com/jetson/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Web 标准与开发基础",
+      "links": [
+        {
+          "id": 1,
+          "title": "MDN",
+          "url": "https://developer.mozilla.org/",
+          "icon": "fa-firefox",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Can I Use",
+          "url": "https://caniuse.com/",
+          "icon": "fa-check-square-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "WHATWG HTML",
+          "url": "https://html.spec.whatwg.org/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "TC39 / ECMAScript",
+          "url": "https://tc39.es/ecma262/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "web.dev",
+          "url": "https://web.dev/",
+          "icon": "fa-chrome",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "TypeScript",
+          "url": "https://www.typescriptlang.org/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "现代 JavaScript 教程",
+          "url": "https://zh.javascript.info/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "CSS-Tricks",
+          "url": "https://css-tricks.com/",
+          "icon": "fa-css3",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "Smashing Magazine",
+          "url": "https://www.smashingmagazine.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "W3Schools(Global)",
+          "url": "https://www.w3schools.com/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 11,
+          "title": "菜鸟教程",
+          "url": "https://www.runoob.com/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "前端与全栈框架",
+      "links": [
+        {
+          "id": 1,
+          "title": "Vue",
+          "url": "https://vuejs.org/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "React",
+          "url": "https://react.dev/",
+          "icon": "fa-circle-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Angular",
+          "url": "https://angular.dev/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Svelte",
+          "url": "https://svelte.dev/",
+          "icon": "fa-fire",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Nuxt",
+          "url": "https://nuxt.com/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Next.js",
+          "url": "https://nextjs.org/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Astro",
+          "url": "https://astro.build/",
+          "icon": "fa-rocket",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "TanStack",
+          "url": "https://tanstack.com/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "shadcn/ui",
+          "url": "https://ui.shadcn.com/",
+          "icon": "fa-html5",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "JavaScript 运行时与构建",
+      "links": [
+        {
+          "id": 1,
+          "title": "Node.js",
+          "url": "https://nodejs.org/",
+          "icon": "fa-jsfiddle",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Deno",
+          "url": "https://deno.com/",
+          "icon": "fa-jsfiddle",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Bun",
+          "url": "https://bun.sh/",
+          "icon": "fa-jsfiddle",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Vite",
+          "url": "https://vite.dev/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "webpack",
+          "url": "https://webpack.js.org/",
+          "icon": "fa-cogs",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "esbuild",
+          "url": "https://esbuild.github.io/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Rspack",
+          "url": "https://rspack.dev/",
+          "icon": "fa-bolt",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Rollup",
+          "url": "https://rollupjs.org/",
+          "icon": "fa-cogs",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "npm",
+          "url": "https://www.npmjs.com/",
+          "icon": "fa-cubes",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "CSS 与界面资源",
+      "links": [
+        {
+          "id": 1,
+          "title": "Tailwind CSS",
+          "url": "https://tailwindcss.com/",
+          "icon": "fa-css3",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "UnoCSS",
+          "url": "https://unocss.dev/",
+          "icon": "fa-css3",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Cubic-Bezier",
+          "url": "https://cubic-bezier.com/",
+          "icon": "fa-line-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Google Fonts",
+          "url": "https://fonts.google.com/",
+          "icon": "fa-font",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "iconfont",
+          "url": "https://www.iconfont.cn/",
+          "icon": "fa-font",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Dribbble",
+          "url": "https://dribbble.com/",
+          "icon": "fa-dribbble",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Behance",
+          "url": "https://www.behance.net/",
+          "icon": "fa-behance",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "后端框架",
+      "links": [
+        {
+          "id": 1,
+          "title": "Express",
+          "url": "https://expressjs.com/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "NestJS",
+          "url": "https://docs.nestjs.com/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Django",
+          "url": "https://www.djangoproject.com/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "FastAPI",
+          "url": "https://fastapi.tiangolo.com/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Spring",
+          "url": "https://spring.io/",
+          "icon": "fa-leaf",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Laravel",
+          "url": "https://laravel.com/",
+          "icon": "fa-server",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "数据库与 ORM",
+      "links": [
+        {
+          "id": 1,
+          "title": "PostgreSQL",
+          "url": "https://www.postgresql.org/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Redis",
+          "url": "https://redis.io/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "MongoDB",
+          "url": "https://www.mongodb.com/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Prisma",
+          "url": "https://www.prisma.io/docs",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Supabase",
+          "url": "https://supabase.com/docs",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "SQLite",
+          "url": "https://www.sqlite.org/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "ClickHouse",
+          "url": "https://clickhouse.com/docs",
+          "icon": "fa-database",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "API 与开发协作",
+      "links": [
+        {
+          "id": 1,
+          "title": "Postman",
+          "url": "https://www.postman.com/",
+          "icon": "fa-paper-plane",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Apifox",
+          "url": "https://apifox.com/",
+          "icon": "fa-paper-plane",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Hoppscotch",
+          "url": "https://hoppscotch.io/",
+          "icon": "fa-paper-plane",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Bruno",
+          "url": "https://www.usebruno.com/",
+          "icon": "fa-paper-plane",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Swagger / OpenAPI",
+          "url": "https://swagger.io/specification/",
+          "icon": "fa-file-code-o",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "云部署",
+      "links": [
+        {
+          "id": 1,
+          "title": "Vercel",
+          "url": "https://vercel.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Netlify",
+          "url": "https://www.netlify.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Cloudflare Developers",
+          "url": "https://developers.cloudflare.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "AWS",
+          "url": "https://aws.amazon.com/",
+          "icon": "fa-amazon",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "阿里云",
+          "url": "https://www.aliyun.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Google Cloud",
+          "url": "https://cloud.google.com/",
+          "icon": "fa-google",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "腾讯云",
+          "url": "https://cloud.tencent.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "产品设计与协作",
+      "links": [
+        {
+          "id": 1,
+          "title": "Figma",
+          "url": "https://www.figma.com/",
+          "icon": "fa-paint-brush",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "FigJam",
+          "url": "https://www.figma.com/figjam/",
+          "icon": "fa-paint-brush",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Mobbin",
+          "url": "https://mobbin.com/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Awwwards",
+          "url": "https://www.awwwards.com/",
+          "icon": "fa-trophy",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Excalidraw",
+          "url": "https://excalidraw.com/",
+          "icon": "fa-pencil",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "draw.io",
+          "url": "https://app.diagrams.net/",
+          "icon": "fa-sitemap",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Miro",
+          "url": "https://miro.com/",
+          "icon": "fa-pencil-square-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "ProcessOn",
+          "url": "https://www.processon.com/",
+          "icon": "fa-sitemap",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "tldraw",
+          "url": "https://www.tldraw.com/",
+          "icon": "fa-pencil",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "Mermaid",
+          "url": "https://mermaid.js.org/",
+          "icon": "fa-sitemap",
+          "iconType": "fa"
+        },
+        {
+          "id": 11,
+          "title": "Linear",
+          "url": "https://linear.app/",
+          "icon": "fa-sliders",
+          "iconType": "fa"
+        },
+        {
+          "id": 12,
+          "title": "Jira",
+          "url": "https://www.atlassian.com/software/jira",
+          "icon": "fa-tasks",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "title": "产品分析与 PM 社区",
+      "links": [
+        {
+          "id": 1,
+          "title": "Product Hunt",
+          "url": "https://www.producthunt.com/",
+          "icon": "fa-rocket",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "PostHog",
+          "url": "https://posthog.com/",
+          "icon": "fa-line-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Amplitude",
+          "url": "https://amplitude.com/",
+          "icon": "fa-area-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Hotjar",
+          "url": "https://www.hotjar.com/",
+          "icon": "fa-fire",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Canny",
+          "url": "https://canny.io/",
+          "icon": "fa-commenting-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Mixpanel",
+          "url": "https://mixpanel.com/",
+          "icon": "fa-bar-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Maze",
+          "url": "https://maze.co/",
+          "icon": "fa-pie-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "人人都是产品经理",
+          "url": "https://www.woshipm.com/",
+          "icon": "fa-users",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "PMCAFF",
+          "url": "https://www.pmcaff.com/",
+          "icon": "fa-coffee",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "36氪",
+          "url": "https://36kr.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 11,
+          "title": "极客时间",
+          "url": "https://time.geekbang.org/",
+          "icon": "fa-clock-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 12,
+          "title": "少数派",
+          "url": "https://sspai.com/",
+          "icon": "fa-paper-plane",
+          "iconType": "fa"
+        },
+        {
+          "id": 13,
+          "title": "三节课",
+          "url": "https://www.sanjieke.cn/",
+          "icon": "fa-graduation-cap",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "title": "技术社区与算法",
+      "links": [
+        {
+          "id": 1,
+          "title": "Hacker News",
+          "url": "https://news.ycombinator.com/",
+          "icon": "fa-hacker-news",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "掘金",
+          "url": "https://juejin.cn/",
+          "icon": "fa-diamond",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "V2EX",
+          "url": "https://www.v2ex.com/",
+          "icon": "fa-comment-o",
           "iconType": "fa"
         },
         {
@@ -178,140 +1997,92 @@
         },
         {
           "id": 5,
-          "title": "StackOverflow",
-          "url": "https://stackoverflow.com/",
-          "icon": "fa-stack-overflow",
-          "iconType": "fa"
-        },
-        {
-          "id": 6,
           "title": "LeetCode(CN)",
-          "url": "https://leetcode-cn.com/",
+          "url": "https://leetcode.cn/",
           "icon": "fa-code",
           "iconType": "fa"
         },
         {
+          "id": 6,
+          "title": "Codeforces",
+          "url": "https://codeforces.com/",
+          "icon": "fa-trophy",
+          "iconType": "fa"
+        },
+        {
           "id": 7,
-          "title": "W3Schools(Global)",
-          "url": "https://www.w3schools.com/",
-          "icon": "",
-          "iconType": "image"
+          "title": "洛谷",
+          "url": "https://www.luogu.com.cn/",
+          "icon": "fa-code",
+          "iconType": "fa"
         },
         {
           "id": 8,
-          "title": "菜鸟教程",
-          "url": "http://www.runoob.com/",
-          "icon": "",
-          "iconType": "image"
-        },
-        {
-          "id": 9,
-          "title": "Linux Kernel",
-          "url": "https://www.kernel.org/",
-          "icon": "fa-linux",
+          "title": "开源中国",
+          "url": "https://www.oschina.net/",
+          "icon": "fa-code",
           "iconType": "fa"
         }
       ]
     },
     {
-      "id": 4,
-      "title": "学习",
+      "id": 34,
+      "title": "学术与在线教育",
       "links": [
         {
           "id": 1,
-          "title": "超星学习通",
-          "url": "https://www.chaoxing.com/",
-          "icon": "fa-leanpub",
+          "title": "Google学术",
+          "url": "https://scholar.google.com/",
+          "icon": "fa-graduation-cap",
           "iconType": "fa"
         },
         {
           "id": 2,
           "title": "中国大学MOOC",
           "url": "https://www.icourse163.org/",
-          "icon": "fa-leanpub",
+          "icon": "fa-graduation-cap",
           "iconType": "fa"
         },
         {
           "id": 3,
-          "title": "知到 - 智慧树",
-          "url": "https://www.zhihuishu.com/",
-          "icon": "fa-leanpub",
+          "title": "中国知网",
+          "url": "https://www.cnki.net/",
+          "icon": "fa-graduation-cap",
           "iconType": "fa"
         },
         {
           "id": 4,
+          "title": "超星学习通",
+          "url": "https://www.chaoxing.com/",
+          "icon": "fa-graduation-cap",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "知到 - 智慧树",
+          "url": "https://www.zhihuishu.com/",
+          "icon": "fa-graduation-cap",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
           "title": "学信网",
           "url": "https://www.chsi.com.cn/",
           "icon": "fa-graduation-cap",
           "iconType": "fa"
         },
         {
-          "id": 5,
+          "id": 7,
           "title": "研招网",
           "url": "https://yz.chsi.com.cn/",
           "icon": "fa-graduation-cap",
           "iconType": "fa"
-        },
-        {
-          "id": 6,
-          "title": "Google学术",
-          "url": "https://scholar.google.com/",
-          "icon": "fa-google",
-          "iconType": "fa"
-        },
-        {
-          "id": 7,
-          "title": "中国知网",
-          "url": "https://www.cnki.net/",
-          "icon": "fa-leanpub",
-          "iconType": "fa"
         }
       ]
     },
     {
-      "id": 5,
-      "title": "邮箱",
-      "links": [
-        {
-          "id": 1,
-          "title": "Outlook",
-          "url": "https://www.outlook.com/",
-          "icon": "fa-envelope-o",
-          "iconType": "fa"
-        },
-        {
-          "id": 2,
-          "title": "Gmail",
-          "url": "https://www.gmail.com/",
-          "icon": "fa-envelope-o",
-          "iconType": "fa"
-        },
-        {
-          "id": 3,
-          "title": "QQ邮箱",
-          "url": "https://mail.qq.com/",
-          "icon": "fa-envelope-o",
-          "iconType": "fa"
-        },
-        {
-          "id": 4,
-          "title": "网易邮箱",
-          "url": "https://email.163.com/",
-          "icon": "fa-envelope-o",
-          "iconType": "fa"
-        },
-        {
-          "id": 5,
-          "title": "ProtonMail",
-          "url": "https://protonmail.com/",
-          "icon": "fa-shield",
-          "iconType": "fa"
-        }
-      ]
-    },
-    {
-      "id": 6,
-      "title": "工具",
+      "id": 35,
+      "title": "翻译、开发工具与镜像",
       "links": [
         {
           "id": 1,
@@ -336,127 +2107,155 @@
         },
         {
           "id": 4,
+          "title": "有道翻译",
+          "url": "https://fanyi.youdao.com/",
+          "icon": "fa-language",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Regex101",
+          "url": "https://regex101.com/",
+          "icon": "fa-code",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "crontab.guru",
+          "url": "https://crontab.guru/",
+          "icon": "fa-clock-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "IT-Tools",
+          "url": "https://it-tools.tech/",
+          "icon": "fa-wrench",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "transform.tools",
+          "url": "https://transform.tools/",
+          "icon": "fa-exchange",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "jwt.io",
+          "url": "https://jwt.io/",
+          "icon": "fa-key",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
           "title": "在线工具",
           "url": "https://tool.lu/",
           "icon": "fa-wrench",
           "iconType": "fa"
         },
         {
-          "id": 5,
+          "id": 11,
           "title": "IP查询(ZX)",
-          "url": "http://ip.zxinc.org/ipquery/",
+          "url": "https://ip.zxinc.org/ipquery/",
           "icon": "fa-search",
           "iconType": "fa"
         },
         {
-          "id": 6,
+          "id": 12,
           "title": "IP查询(NEU)",
           "url": "https://geoip.neu.edu.cn/",
           "icon": "fa-search",
           "iconType": "fa"
         },
         {
-          "id": 7,
+          "id": 13,
           "title": "镜像站(THU)",
           "url": "https://mirrors.tuna.tsinghua.edu.cn/",
           "icon": "fa-server",
           "iconType": "fa"
         },
         {
-          "id": 8,
+          "id": 14,
           "title": "镜像站(USTC)",
           "url": "https://mirrors.ustc.edu.cn/",
           "icon": "fa-server",
           "iconType": "fa"
         },
         {
-          "id": 9,
+          "id": 15,
           "title": "SpeedTest",
           "url": "https://www.speedtest.net/",
           "icon": "fa-tachometer",
           "iconType": "fa"
         },
         {
-          "id": 10,
+          "id": 16,
           "title": "GLaDOS",
           "url": "https://glados.rocks/",
           "icon": "fa-plane",
           "iconType": "fa"
+        },
+        {
+          "id": 17,
+          "title": "Carbon",
+          "url": "https://carbon.now.sh/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 18,
+          "title": "Squoosh",
+          "url": "https://squoosh.app/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 19,
+          "title": "Photopea",
+          "url": "https://www.photopea.com/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
         }
       ]
     },
     {
-      "id": 7,
-      "title": "购物",
+      "id": 36,
+      "title": "邮箱",
       "links": [
         {
           "id": 1,
-          "title": "淘宝",
-          "url": "https://www.taobao.com/",
-          "icon": "fa-shopping-cart",
+          "title": "Outlook",
+          "url": "https://outlook.live.com/mail/",
+          "icon": "fa-envelope-o",
           "iconType": "fa"
         },
         {
           "id": 2,
-          "title": "京东",
-          "url": "https://www.jd.com/",
-          "icon": "fa-shopping-cart",
+          "title": "QQ邮箱",
+          "url": "https://mail.qq.com/",
+          "icon": "fa-envelope-o",
           "iconType": "fa"
         },
         {
           "id": 3,
-          "title": "苏宁易购",
-          "url": "https://www.suning.com/",
-          "icon": "fa-shopping-cart",
+          "title": "网易邮箱",
+          "url": "https://email.163.com/",
+          "icon": "fa-envelope-o",
           "iconType": "fa"
         },
         {
           "id": 4,
-          "title": "亚马逊国际",
-          "url": "https://www.amazon.com/",
-          "icon": "fa-amazon",
-          "iconType": "fa"
-        },
-        {
-          "id": 5,
-          "title": "小米商城",
-          "url": "https://www.mi.com/",
-          "icon": "fa-shopping-cart",
-          "iconType": "fa"
-        },
-        {
-          "id": 6,
-          "title": "Steam",
-          "url": "https://store.steampowered.com/",
-          "icon": "fa-steam",
-          "iconType": "fa"
-        },
-        {
-          "id": 7,
-          "title": "中国电信",
-          "url": "https://www.189.cn/",
-          "icon": "",
-          "iconType": "image"
-        },
-        {
-          "id": 8,
-          "title": "Apple",
-          "url": "https://www.apple.com/",
-          "icon": "fa-apple",
-          "iconType": "fa"
-        },
-        {
-          "id": 9,
-          "title": "DLsite",
-          "url": "https://www.dlsite.com/",
-          "icon": "fa-shopping-cart",
+          "title": "ProtonMail",
+          "url": "https://mail.proton.me/",
+          "icon": "fa-envelope-o",
           "iconType": "fa"
         }
       ]
     },
     {
-      "id": 8,
-      "title": "本人网站",
+      "id": 37,
+      "title": "我的网站",
       "links": [
         {
           "id": 1,
@@ -496,8 +2295,9 @@
       ]
     }
   ],
-  "bgColor": "#FFFFFF",
+  "bgColor": "#E8EEF7",
   "bgImageUrl": "",
   "bgImageData": "",
-  "bgOpacity": 0.5
+  "bgOpacity": 0.6,
+  "selectedSearchEngineId": 1
 }

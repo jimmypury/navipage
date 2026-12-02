@@ -1,5 +1,5 @@
 {
-  "name": "完整配置",
+  "name": "默认配置_old",
   "searchEngines": [
     {
       "id": 1,
@@ -496,8 +496,8 @@
       ]
     }
   ],
-  "bgColor": "#1a237e",
-  "bgImageUrl": "https://images.unsplash.com/photo-1503264116251-35a269479413?auto=format&fit=crop&w=1600&q=80",
+  "bgColor": "#FFFFFF",
+  "bgImageUrl": "",
   "bgImageData": "",
-  "bgOpacity": 0.6
+  "bgOpacity": 0.5
 }
