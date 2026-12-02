@@ -72,6 +72,72 @@ const LIFE_MODULE_TITLES = [
   "我的网站",
 ];
 
+// 设计文档 Life 表「计划收录」的站名，按模块逐一列出。
+// 设计表写的是 Bilibili / SF 轻小说 / YouTube / X/Twitter，但这四条是旧链接，
+// brief 要求保留旧标题原文，因此这里使用 _old 配置中的写法：BiliBili / SF轻小说 / Youtube / Twitter。
+// 仅核对模块标题无法发现站名遗漏或错位，这里逐模块比对站名（含顺序）。
+const LIFE_MODULE_SITES = [
+  ["番剧与正版观看", ["BiliBili", "哔哩哔哩番剧", "AcFun", "巴哈姆特动画疯", "Crunchyroll"]],
+  [
+    "动画数据库与资讯",
+    ["Bangumi", "MyAnimeList", "AniList", "AniDB", "萌娘百科", "Anime News Network", "yuc.wiki", "Comic Natalie", "巴哈姆特 GNN"],
+  ],
+  [
+    "漫画与轻小说",
+    ["哔哩哔哩漫画", "少年 Jump+", "コミック DAYS", "BookWalker", "MangaUpdates", "小説家になろう", "カクヨム", "SF轻小说"],
+  ],
+  [
+    "二游综合社区",
+    ["米游社", "HoYoLAB", "TapTap 国内版", "TapTap 国际版", "GameKee", "NGA", "巴哈姆特", "库街区", "BWIKI"],
+  ],
+  [
+    "二游 Wiki",
+    [
+      "观测枢",
+      "原神 BWIKI",
+      "星穹铁道 BWIKI",
+      "绝区零 BWIKI",
+      "PRTS",
+      "鸣潮 Wiki",
+      "碧蓝航线 BWIKI",
+      "少女前线 GFwiki",
+      "FGO Wiki",
+      "基沃托斯古书馆",
+      "Blue Archive Wiki",
+    ],
+  ],
+  ["独立游戏与商店", ["Steam", "itch.io", "GOG", "Epic Games Store", "IndieDB", "Game Jolt", "Newgrounds", "DLsite"]],
+  [
+    "游戏资讯与开发社区",
+    ["indienova", "机核 GCORES", "游研社", "TIGSource", "Game Developer", "GDC", "r/gamedev", "Alpha Beta Gamer", "GitHub"],
+  ],
+  [
+    "游戏评测、数据与折扣",
+    ["Metacritic", "OpenCritic", "SteamDB", "SteamCharts", "HowLongToBeat", "GG.deals", "IsThereAnyDeal", "Backloggd"],
+  ],
+  ["游戏引擎与关卡工具", ["Godot", "Unity", "Unreal Engine", "LDtk"]],
+  [
+    "美术、素材与音频",
+    ["Aseprite", "Krita", "Blender", "Kenney", "OpenGameArt", "Lospec", "Game-icons.net", "Freesound", "Poly Haven", "Mixamo"],
+  ],
+  ["日常社交与创作社区", ["知乎", "Youtube", "Twitter", "Facebook", "Telegram", "Pixiv"]],
+  [
+    "生活与消费",
+    ["网易云音乐", "淘宝", "闲鱼", "京东", "苏宁易购", "亚马逊国际", "小米商城", "小米社区", "中国电信", "Apple"],
+  ],
+  ["云盘", ["iCloud", "Dropbox", "OneDrive"]],
+  ["我的网站", ["Jimmy's Blog", "Jimmy's Wiki", "Jimmy's Forum", "Jimmy's Toolbox", "Jimmy's Image"]],
+];
+
+// 容易混淆的入口：标题必须指向该站点自己的官方地址，而不是同类的其他资料库。
+// 离线断言，不访问网络；URL 以官方页面自述为准。
+const LIFE_TITLE_URL_PAIRS = [
+  // 米哈游「旅行者创作平台-观测枢-原神wiki」，不是 Honey Hunter World 的原神资料库。
+  ["观测枢", "https://baike.mihoyo.com/ys/obc/"],
+  // 古书馆自己的署名条款写作「基沃托斯古书馆（kivo.wiki）」，不是 GameKee 的碧蓝档案分站。
+  ["基沃托斯古书馆", "https://kivo.wiki/"],
+];
+
 const OLD_CONFIG_NAMES = {
   "default_old.json": "默认配置_old",
   "minimal_old.json": "极简配置_old",
@@ -201,6 +267,31 @@ test("新预设包含设计文档中的全部模块且名称正确", () => {
     LIFE_MODULE_TITLES,
   );
   assert.equal(life.modules.length, 14);
+});
+
+test("生活预设逐模块收录设计文档列出的全部站名", () => {
+  const life = readConfig("life.json");
+  assert.equal(LIFE_MODULE_SITES.length, 14, "设计文档的 Life 模块数应为 14");
+
+  const actual = life.modules.map((mod) => [mod.title, mod.links.map((link) => link.title)]);
+  // deepEqual 同时核对模块标题、站名集合与站名顺序；缺失或多出的站名都会使对应模块不相等。
+  assert.deepEqual(actual, LIFE_MODULE_SITES);
+});
+
+test("易混淆的观测枢与基沃托斯古书馆指向各自的官方地址", () => {
+  const life = readConfig("life.json");
+  const urls = new Map();
+  for (const mod of life.modules) {
+    for (const link of mod.links) {
+      assert.ok(!urls.has(link.title), `life.json 中链接标题重复: ${link.title}`);
+      urls.set(link.title, link.url);
+    }
+  }
+
+  for (const [title, expectedUrl] of LIFE_TITLE_URL_PAIRS) {
+    assert.ok(urls.has(title), `life.json 缺少链接 ${title}`);
+    assert.equal(urls.get(title), expectedUrl, `${title} 的 URL 应为 ${expectedUrl}，实际 ${urls.get(title)}`);
+  }
 });
 
 test("新预设的图标全部为 Font Awesome 4.7.0 可用类名", () => {
