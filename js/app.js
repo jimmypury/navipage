@@ -72,8 +72,8 @@ createApp({
     },
   },
 
-  mounted() {
-    this.loadConfig();
+  async mounted() {
+    await this.loadConfig();
     this.initSortable();
     this.updateExportedConfig();
     this.applyBackground();
@@ -106,7 +106,7 @@ createApp({
 
   methods: {
     // 初始化配置
-    loadConfig() {
+    async loadConfig() {
       const saved = localStorage.getItem("naviConfig");
       if (saved) {
         try {
@@ -121,20 +121,41 @@ createApp({
             (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
         } catch (e) {
           console.error("加载配置失败", e);
-          this.loadDefaultConfig();
+          await this.loadDefaultConfig();
         }
       } else {
-        this.loadDefaultConfig();
+        await this.loadDefaultConfig();
       }
     },
 
-    loadDefaultConfig() {
-      this.searchEngines = this.getDefaultSearchEngines();
-      this.modules = this.getDefaultModules();
-      // 初始化选中的搜索引擎
-      this.selectedSearchEngineId =
-        this.searchEngines.length > 0 ? this.searchEngines[0].id : null;
-      this.setBackgroundSettings({});
+    // 加载开发预设作为默认配置；请求或解析失败时回退到内置数据
+    async loadDefaultConfig() {
+      try {
+        const response = await fetch("configs/default.json", {
+          cache: "no-cache",
+        });
+        if (!response.ok) {
+          throw new Error(
+            `无法加载默认配置: configs/default.json (HTTP ${response.status})`
+          );
+        }
+        const config = await response.json();
+        this.searchEngines =
+          config.searchEngines || this.getDefaultSearchEngines();
+        this.modules = config.modules || this.getDefaultModules();
+        this.selectedSearchEngineId =
+          config.selectedSearchEngineId ||
+          (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
+        this.setBackgroundSettings(config);
+      } catch (e) {
+        console.error("加载默认配置失败，使用内置默认数据", e);
+        this.searchEngines = this.getDefaultSearchEngines();
+        this.modules = this.getDefaultModules();
+        // 初始化选中的搜索引擎
+        this.selectedSearchEngineId =
+          this.searchEngines.length > 0 ? this.searchEngines[0].id : null;
+        this.setBackgroundSettings({});
+      }
     },
 
     saveConfig() {
