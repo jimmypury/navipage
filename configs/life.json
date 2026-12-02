@@ -1,0 +1,863 @@
+{
+  "name": "二次元与游戏",
+  "searchEngines": [
+    {
+      "id": 1,
+      "name": "Google",
+      "searchUrl": "https://www.google.com/search",
+      "homeUrl": "https://www.google.com",
+      "queryParam": "q",
+      "icon": "fa-google"
+    },
+    {
+      "id": 2,
+      "name": "Bing",
+      "searchUrl": "https://www.bing.com/search",
+      "homeUrl": "https://www.bing.com",
+      "queryParam": "q",
+      "icon": "fa-bold"
+    },
+    {
+      "id": 3,
+      "name": "Baidu",
+      "searchUrl": "https://www.baidu.com/s",
+      "homeUrl": "https://www.baidu.com",
+      "queryParam": "wd",
+      "icon": "fa-search"
+    },
+    {
+      "id": 4,
+      "name": "Bilibili",
+      "searchUrl": "https://search.bilibili.com/all",
+      "homeUrl": "https://www.bilibili.com",
+      "queryParam": "keyword",
+      "icon": "fa-youtube-play"
+    }
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "title": "番剧与正版观看",
+      "links": [
+        {
+          "id": 1,
+          "title": "BiliBili",
+          "url": "https://www.bilibili.com/",
+          "icon": "fa-youtube-play",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "哔哩哔哩番剧",
+          "url": "https://www.bilibili.com/anime/",
+          "icon": "fa-television",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "AcFun",
+          "url": "https://www.acfun.cn/",
+          "icon": "fa-video-camera",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "巴哈姆特动画疯",
+          "url": "https://ani.gamer.com.tw/",
+          "icon": "fa-play-circle",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Crunchyroll",
+          "url": "https://www.crunchyroll.com/",
+          "icon": "fa-tv",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "动画数据库与资讯",
+      "links": [
+        {
+          "id": 1,
+          "title": "Bangumi",
+          "url": "https://bangumi.tv/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "MyAnimeList",
+          "url": "https://myanimelist.net/",
+          "icon": "fa-star",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "AniList",
+          "url": "https://anilist.co/",
+          "icon": "fa-list",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "AniDB",
+          "url": "https://anidb.net/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "萌娘百科",
+          "url": "https://zh.moegirl.org.cn/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Anime News Network",
+          "url": "https://www.animenewsnetwork.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "yuc.wiki",
+          "url": "https://yuc.wiki/",
+          "icon": "fa-calendar",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Comic Natalie",
+          "url": "https://natalie.mu/comic",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "巴哈姆特 GNN",
+          "url": "https://gnn.gamer.com.tw/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "漫画与轻小说",
+      "links": [
+        {
+          "id": 1,
+          "title": "哔哩哔哩漫画",
+          "url": "https://manga.bilibili.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "少年 Jump+",
+          "url": "https://shonenjumpplus.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "コミック DAYS",
+          "url": "https://comic-days.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "BookWalker",
+          "url": "https://bookwalker.jp/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "MangaUpdates",
+          "url": "https://www.mangaupdates.com/",
+          "icon": "fa-list",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "小説家になろう",
+          "url": "https://syosetu.com/",
+          "icon": "fa-pencil",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "カクヨム",
+          "url": "https://kakuyomu.jp/",
+          "icon": "fa-pencil",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "SF轻小说",
+          "url": "https://book.sfacg.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "二游综合社区",
+      "links": [
+        {
+          "id": 1,
+          "title": "米游社",
+          "url": "https://www.miyoushe.com/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "HoYoLAB",
+          "url": "https://www.hoyolab.com/",
+          "icon": "fa-globe",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "TapTap 国内版",
+          "url": "https://www.taptap.cn/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "TapTap 国际版",
+          "url": "https://www.taptap.io/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "GameKee",
+          "url": "https://www.gamekee.com/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "NGA",
+          "url": "https://bbs.nga.cn/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "巴哈姆特",
+          "url": "https://forum.gamer.com.tw/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "库街区",
+          "url": "https://www.kurobbs.com/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "BWIKI",
+          "url": "https://wiki.biligame.com/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "二游 Wiki",
+      "links": [
+        {
+          "id": 1,
+          "title": "观测枢",
+          "url": "https://genshin.honeyhunterworld.com/",
+          "icon": "fa-eye",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "原神 BWIKI",
+          "url": "https://wiki.biligame.com/ys/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "星穹铁道 BWIKI",
+          "url": "https://wiki.biligame.com/sr/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "绝区零 BWIKI",
+          "url": "https://wiki.biligame.com/zzz/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "PRTS",
+          "url": "https://prts.wiki/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "鸣潮 Wiki",
+          "url": "https://wiki.kurobbs.com/mc/home",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "碧蓝航线 BWIKI",
+          "url": "https://wiki.biligame.com/blhx/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "少女前线 GFwiki",
+          "url": "https://gfwiki.org/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "FGO Wiki",
+          "url": "https://fgo.wiki/w/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "基沃托斯古书馆",
+          "url": "https://ba.gamekee.com/",
+          "icon": "fa-book",
+          "iconType": "fa"
+        },
+        {
+          "id": 11,
+          "title": "Blue Archive Wiki",
+          "url": "https://bluearchive.wiki/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "独立游戏与商店",
+      "links": [
+        {
+          "id": 1,
+          "title": "Steam",
+          "url": "https://store.steampowered.com/",
+          "icon": "fa-steam",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "itch.io",
+          "url": "https://itch.io/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "GOG",
+          "url": "https://www.gog.com/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Epic Games Store",
+          "url": "https://store.epicgames.com/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "IndieDB",
+          "url": "https://www.indiedb.com/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Game Jolt",
+          "url": "https://gamejolt.com/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Newgrounds",
+          "url": "https://www.newgrounds.com/",
+          "icon": "fa-gamepad",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "DLsite",
+          "url": "https://www.dlsite.com/",
+          "icon": "fa-shopping-cart",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "游戏资讯与开发社区",
+      "links": [
+        {
+          "id": 1,
+          "title": "indienova",
+          "url": "https://indienova.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "机核 GCORES",
+          "url": "https://www.gcores.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "游研社",
+          "url": "https://www.yystv.cn/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "TIGSource",
+          "url": "https://www.tigsource.com/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Game Developer",
+          "url": "https://www.gamedeveloper.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "GDC",
+          "url": "https://gdconf.com/",
+          "icon": "fa-graduation-cap",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "r/gamedev",
+          "url": "https://www.reddit.com/r/gamedev/",
+          "icon": "fa-reddit-alien",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Alpha Beta Gamer",
+          "url": "https://www.alphabetagamer.com/",
+          "icon": "fa-newspaper-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "GitHub",
+          "url": "https://github.com/",
+          "icon": "fa-github",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "游戏评测、数据与折扣",
+      "links": [
+        {
+          "id": 1,
+          "title": "Metacritic",
+          "url": "https://www.metacritic.com/",
+          "icon": "fa-star",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "OpenCritic",
+          "url": "https://opencritic.com/",
+          "icon": "fa-star",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "SteamDB",
+          "url": "https://steamdb.info/",
+          "icon": "fa-database",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "SteamCharts",
+          "url": "https://steamcharts.com/",
+          "icon": "fa-line-chart",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "HowLongToBeat",
+          "url": "https://howlongtobeat.com/",
+          "icon": "fa-clock-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "GG.deals",
+          "url": "https://gg.deals/",
+          "icon": "fa-tags",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "IsThereAnyDeal",
+          "url": "https://isthereanydeal.com/",
+          "icon": "fa-tags",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Backloggd",
+          "url": "https://www.backloggd.com/",
+          "icon": "fa-list",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "游戏引擎与关卡工具",
+      "links": [
+        {
+          "id": 1,
+          "title": "Godot",
+          "url": "https://godotengine.org/",
+          "icon": "fa-cogs",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Unity",
+          "url": "https://unity.com/",
+          "icon": "fa-cube",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Unreal Engine",
+          "url": "https://www.unrealengine.com/",
+          "icon": "fa-cube",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "LDtk",
+          "url": "https://ldtk.io/",
+          "icon": "fa-th-large",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "美术、素材与音频",
+      "links": [
+        {
+          "id": 1,
+          "title": "Aseprite",
+          "url": "https://www.aseprite.org/",
+          "icon": "fa-paint-brush",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Krita",
+          "url": "https://krita.org/",
+          "icon": "fa-paint-brush",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Blender",
+          "url": "https://www.blender.org/",
+          "icon": "fa-cube",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Kenney",
+          "url": "https://kenney.nl/",
+          "icon": "fa-gift",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "OpenGameArt",
+          "url": "https://opengameart.org/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Lospec",
+          "url": "https://lospec.com/",
+          "icon": "fa-paint-brush",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "Game-icons.net",
+          "url": "https://game-icons.net/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "Freesound",
+          "url": "https://freesound.org/",
+          "icon": "fa-headphones",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "Poly Haven",
+          "url": "https://polyhaven.com/",
+          "icon": "fa-cube",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "Mixamo",
+          "url": "https://www.mixamo.com/",
+          "icon": "fa-child",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "日常社交与创作社区",
+      "links": [
+        {
+          "id": 1,
+          "title": "知乎",
+          "url": "https://www.zhihu.com/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Youtube",
+          "url": "https://www.youtube.com/",
+          "icon": "fa-youtube-play",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Twitter",
+          "url": "https://x.com/",
+          "icon": "fa-twitter",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Facebook",
+          "url": "https://www.facebook.com/",
+          "icon": "fa-facebook",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Telegram",
+          "url": "https://telegram.org/",
+          "icon": "fa-telegram",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "Pixiv",
+          "url": "https://www.pixiv.net/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "生活与消费",
+      "links": [
+        {
+          "id": 1,
+          "title": "网易云音乐",
+          "url": "https://music.163.com/",
+          "icon": "fa-music",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "淘宝",
+          "url": "https://www.taobao.com/",
+          "icon": "fa-shopping-cart",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "闲鱼",
+          "url": "https://www.goofish.com/",
+          "icon": "fa-shopping-cart",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "京东",
+          "url": "https://www.jd.com/",
+          "icon": "fa-shopping-cart",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "苏宁易购",
+          "url": "https://www.suning.com/",
+          "icon": "fa-shopping-cart",
+          "iconType": "fa"
+        },
+        {
+          "id": 6,
+          "title": "亚马逊国际",
+          "url": "https://www.amazon.com/",
+          "icon": "fa-amazon",
+          "iconType": "fa"
+        },
+        {
+          "id": 7,
+          "title": "小米商城",
+          "url": "https://www.mi.com/",
+          "icon": "fa-shopping-cart",
+          "iconType": "fa"
+        },
+        {
+          "id": 8,
+          "title": "小米社区",
+          "url": "https://www.xiaomi.cn/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 9,
+          "title": "中国电信",
+          "url": "https://www.189.cn/",
+          "icon": "fa-phone",
+          "iconType": "fa"
+        },
+        {
+          "id": 10,
+          "title": "Apple",
+          "url": "https://www.apple.com/",
+          "icon": "fa-apple",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "云盘",
+      "links": [
+        {
+          "id": 1,
+          "title": "iCloud",
+          "url": "https://www.icloud.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Dropbox",
+          "url": "https://www.dropbox.com/",
+          "icon": "fa-dropbox",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "OneDrive",
+          "url": "https://onedrive.live.com/",
+          "icon": "fa-cloud",
+          "iconType": "fa"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "我的网站",
+      "links": [
+        {
+          "id": 1,
+          "title": "Jimmy's Blog",
+          "url": "https://blog.jimmyho.net/",
+          "icon": "fa-rss",
+          "iconType": "fa"
+        },
+        {
+          "id": 2,
+          "title": "Jimmy's Wiki",
+          "url": "https://docs.jimmyho.net/",
+          "icon": "fa-wikipedia-w",
+          "iconType": "fa"
+        },
+        {
+          "id": 3,
+          "title": "Jimmy's Forum",
+          "url": "https://forum.jimmyho.net/",
+          "icon": "fa-comments",
+          "iconType": "fa"
+        },
+        {
+          "id": 4,
+          "title": "Jimmy's Toolbox",
+          "url": "https://tools.jimmyho.net/",
+          "icon": "fa-wrench",
+          "iconType": "fa"
+        },
+        {
+          "id": 5,
+          "title": "Jimmy's Image",
+          "url": "https://img.jimmyho.net/",
+          "icon": "fa-picture-o",
+          "iconType": "fa"
+        }
+      ]
+    }
+  ],
+  "bgColor": "#1A103C",
+  "bgImageUrl": "",
+  "bgImageData": "",
+  "bgOpacity": 0.85,
+  "selectedSearchEngineId": 1
+}

@@ -54,11 +54,32 @@ const WORK_MODULE_TITLES = [
   "我的网站",
 ];
 
+// 设计文档 Life 预设的全部模块标题，顺序固定。
+const LIFE_MODULE_TITLES = [
+  "番剧与正版观看",
+  "动画数据库与资讯",
+  "漫画与轻小说",
+  "二游综合社区",
+  "二游 Wiki",
+  "独立游戏与商店",
+  "游戏资讯与开发社区",
+  "游戏评测、数据与折扣",
+  "游戏引擎与关卡工具",
+  "美术、素材与音频",
+  "日常社交与创作社区",
+  "生活与消费",
+  "云盘",
+  "我的网站",
+];
+
 const OLD_CONFIG_NAMES = {
   "default_old.json": "默认配置_old",
   "minimal_old.json": "极简配置_old",
   "full_old.json": "完整配置_old",
 };
+
+// 三个旧预设去重后的链接标题总数；旧链接必须全部迁入新预设，不得遗漏。
+const OLD_UNIQUE_LINK_TITLE_COUNT = 60;
 
 const COMMON_TOP_LEVEL_FIELDS = [
   "name",
@@ -70,7 +91,7 @@ const COMMON_TOP_LEVEL_FIELDS = [
   "bgOpacity",
 ];
 
-const NEW_CONFIG_FILES = ["default.json"];
+const NEW_CONFIG_FILES = ["default.json", "life.json"];
 const OLD_CONFIG_FILES = Object.keys(OLD_CONFIG_NAMES);
 const ALL_CONFIG_FILES = [...NEW_CONFIG_FILES, ...OLD_CONFIG_FILES];
 
@@ -164,21 +185,28 @@ test("新预设的 selectedSearchEngineId 指向首个 Google", () => {
   }
 });
 
-test("开发配置包含设计文档 Work 表中的全部 37 个模块", () => {
-  const config = readConfig("default.json");
-  assert.equal(config.name, "开发");
+test("新预设包含设计文档中的全部模块且名称正确", () => {
+  const work = readConfig("default.json");
+  assert.equal(work.name, "开发");
   assert.deepEqual(
-    config.modules.map((mod) => mod.title),
+    work.modules.map((mod) => mod.title),
     WORK_MODULE_TITLES,
   );
-  assert.equal(config.modules.length, 37);
+  assert.equal(work.modules.length, 37);
+
+  const life = readConfig("life.json");
+  assert.equal(life.name, "二次元与游戏");
+  assert.deepEqual(
+    life.modules.map((mod) => mod.title),
+    LIFE_MODULE_TITLES,
+  );
+  assert.equal(life.modules.length, 14);
 });
 
-test("开发配置的图标全部为 Font Awesome 4.7.0 可用类名", () => {
-  // 仅针对新开发配置；旧配置按原结构（iconType 为 fa 或 image）校验，不在此约束范围内。
+test("新预设的图标全部为 Font Awesome 4.7.0 可用类名", () => {
+  // 仅针对新预设（default.json / life.json）；旧配置按原结构（iconType 为 fa 或 image）校验，不在此约束范围内。
   assert.ok(FA_4_7_0_ICONS.size > 0, "Font Awesome 4.7.0 白名单不应为空");
 
-  const config = readConfig("default.json");
   const assertFaIcon = (icon, where) => {
     assert.equal(typeof icon, "string", `${where}.icon 应为字符串`);
     assert.ok(icon.length > 0, `${where}.icon 不应为空`);
@@ -186,16 +214,85 @@ test("开发配置的图标全部为 Font Awesome 4.7.0 可用类名", () => {
     assert.ok(FA_4_7_0_ICONS.has(icon), `${where}.icon 不是 Font Awesome 4.7.0 可用类名: ${icon}`);
   };
 
-  config.searchEngines.forEach((engine, index) => {
-    assertFaIcon(engine.icon, `default.json searchEngines[${index}](${engine.name})`);
-  });
+  for (const file of NEW_CONFIG_FILES) {
+    const config = readConfig(file);
 
-  for (const mod of config.modules) {
-    mod.links.forEach((link, linkIndex) => {
-      const where = `default.json modules[${mod.id}](${mod.title}).links[${linkIndex}](${link.title})`;
-      assert.equal(link.iconType, "fa", `${where}.iconType 应为 fa`);
-      assertFaIcon(link.icon, where);
+    config.searchEngines.forEach((engine, index) => {
+      assertFaIcon(engine.icon, `${file} searchEngines[${index}](${engine.name})`);
     });
+
+    for (const mod of config.modules) {
+      mod.links.forEach((link, linkIndex) => {
+        const where = `${file} modules[${mod.id}](${mod.title}).links[${linkIndex}](${link.title})`;
+        assert.equal(link.iconType, "fa", `${where}.iconType 应为 fa`);
+        assertFaIcon(link.icon, where);
+      });
+    }
+  }
+});
+
+test("新预设的链接 URL 全部为 http(s) 绝对地址", () => {
+  // 共有结构检查只要求 URL 可解析；新预设额外要求协议为 http(s)，避免空串或相对路径进入静态配置。
+  for (const file of NEW_CONFIG_FILES) {
+    const config = readConfig(file);
+    for (const mod of config.modules) {
+      mod.links.forEach((link, linkIndex) => {
+        const where = `${file} modules[${mod.id}](${mod.title}).links[${linkIndex}](${link.title})`;
+        const parsed = new URL(link.url);
+        assert.ok(
+          /^https?:$/.test(parsed.protocol),
+          `${where}.url 应为 http(s) 绝对 URL: ${link.url}`,
+        );
+      });
+    }
+  }
+});
+
+test("旧预设的 60 个唯一链接标题全部迁入新预设，个人网站允许重复", () => {
+  const oldTitles = new Map();
+  for (const file of OLD_CONFIG_FILES) {
+    const config = readConfig(file);
+    for (const mod of config.modules) {
+      for (const link of mod.links) {
+        if (!oldTitles.has(link.title)) {
+          oldTitles.set(link.title, { url: link.url, file, module: mod.title });
+        }
+      }
+    }
+  }
+  assert.equal(oldTitles.size, OLD_UNIQUE_LINK_TITLE_COUNT, "旧预设唯一链接标题数应保持为 60");
+
+  // 收集每个标题在新预设中出现的模块，便于核对迁移位置。
+  const newLocations = new Map();
+  for (const file of NEW_CONFIG_FILES) {
+    const config = readConfig(file);
+    for (const mod of config.modules) {
+      for (const link of mod.links) {
+        const locations = newLocations.get(link.title) ?? [];
+        locations.push(`${file} / ${mod.title}`);
+        newLocations.set(link.title, locations);
+      }
+    }
+  }
+
+  const missing = [];
+  for (const [title, origin] of oldTitles) {
+    if (!newLocations.has(title)) {
+      missing.push(`${title} (${origin.file} / ${origin.module} / ${origin.url})`);
+    }
+  }
+  assert.deepEqual(missing, [], `以下旧链接标题未迁入 default.json 或 life.json:\n${missing.join("\n")}`);
+
+  // 旧链接只迁移一次；例外是设计明确允许在 Work 与 Life 中重复的跨场景入口（GitHub）和个人网站。
+  const crossPresetTitles = new Set(["GitHub", ...["Jimmy's Blog", "Jimmy's Wiki", "Jimmy's Forum", "Jimmy's Toolbox", "Jimmy's Image"]]);
+  for (const [title, locations] of newLocations) {
+    if (!oldTitles.has(title)) continue;
+    const expected = crossPresetTitles.has(title) ? 2 : 1;
+    assert.equal(
+      locations.length,
+      expected,
+      `旧链接 ${title} 应出现 ${expected} 次，实际 ${locations.length} 次: ${locations.join("; ")}`,
+    );
   }
 });
 
