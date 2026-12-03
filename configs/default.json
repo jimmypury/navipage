@@ -2094,7 +2094,7 @@
         {
           "id": 2,
           "title": "Google翻译(CN)",
-          "url": "https://translate.google.cn/",
+          "url": "https://translate.google.com.hk/?hl=zh-CN",
           "icon": "fa-language",
           "iconType": "fa"
         },

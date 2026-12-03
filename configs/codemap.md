@@ -14,7 +14,7 @@
 
 五份文件均包含空的 `bgImageData`。两套新预设（`default.json`、`life.json`）额外提供 `selectedSearchEngineId`；三个 `_old` 快照保持除顶层 `name` 外的原始内容，未补加任何字段。
 
-`loadDefaultConfig()` 请求 `configs/default.json` 失败（网络错误、非 2xx 或 JSON 解析失败）时，页面回退到 `js/app.js` 内置的 `getDefaultSearchEngines()`、`getDefaultModules()` 和 `setBackgroundSettings({})`。这份内置数据是一个小型保底集合，不等同于任何一份预设文件。
+`loadDefaultConfig()` 请求 `configs/default.json` 失败（网络错误、非 2xx、JSON 解析失败或结构无效）时，页面回退到 `js/app.js` 内置的 `getDefaultSearchEngines()`、`getDefaultModules()` 和 `setBackgroundSettings({})`。这份内置数据是一个小型保底集合，不等同于任何一份预设文件。回退配置在本地保存时带临时的 `isFallback` 标记：只要其内容仍与内置数据一致，下次启动就会重新请求 `configs/default.json`，避免一次临时失败被永久固化；用户在回退状态下主动编辑后，内容不再一致，标记不再写入，配置按普通配置保留。`isFallback` 只存在于 `localStorage["naviConfig"]`，不会出现在导出配置中。
 
 ## Design
 
@@ -41,15 +41,18 @@
 
 ### 运行时扩展字段
 
-- `saveConfig()` 把 `searchEngines`、`modules`、四个背景字段及 `selectedSearchEngineId` 写入 `localStorage` 的 `naviConfig`，不保存 `name`。
+- `saveConfig()` 把 `searchEngines`、`modules`、四个背景字段及 `selectedSearchEngineId` 写入 `localStorage` 的 `naviConfig`，不保存 `name`。仅当当前配置是未经用户修改的内置回退时，额外写入临时的 `isFallback: true`，供下次启动判断是否重新请求默认配置；该字段不会进入导出配置。
 - `updateExportedConfig()` 在上述持久化字段外增加 `version`（取 `VERSION.CONFIG_EXPORT`）和 `exportDate`；这两个字段不属于静态预设的必备结构。
 
 ## Flow
 
-1. **启动加载**：`js/app.js` 的 `mounted()` 先 `await loadConfig()`，完成后才依次调用 `initSortable()`、`updateExportedConfig()` 和 `applyBackground()`。`loadConfig()` 读取并解析 `localStorage["naviConfig"]`；没有已存配置或解析失败时 `await loadDefaultConfig()`。后者以 `fetch("configs/default.json", { cache: "no-cache" })` 请求开发预设，`response.ok` 为假时抛错，成功则 `response.json()`，随后按与预设加载相同的规则整体替换 `searchEngines`、`modules`（缺失或假值才用内置数组）、设置选中引擎并调用 `setBackgroundSettings(config)`。请求或解析失败被 `catch` 捕获并记录 `console.error`，页面改用 `getDefaultSearchEngines()`、`getDefaultModules()` 和 `setBackgroundSettings({})`，不会白屏。已有配置中的 `searchEngines` 或 `modules` 为假值时，分别回退到对应的内置数组；背景由 `setBackgroundSettings(config)` 逐字段处理。
+1. **启动加载**：`js/app.js` 的 `mounted()` 先 `await loadConfig()`，完成后才依次调用 `initSortable()`、`updateExportedConfig()` 和 `applyBackground()`。`loadConfig()` 读取并解析 `localStorage["naviConfig"]`；没有已存配置、解析失败、结构无效，或保存的是未经修改的临时回退时 `await loadDefaultConfig()`。读取 `localStorage` 被拒绝时视同没有本地配置。`loadDefaultConfig()` 以 `fetch("configs/default.json", { cache: "no-cache" })` 请求开发预设，`response.ok` 为假时抛错，成功则 `response.json()`，随后经 `isValidConfig()` 校验后调用 `applyConfig()` 按与预设加载相同的规则整体替换 `searchEngines`、`modules`（缺失或假值才用内置数组）、设置选中引擎并调用 `setBackgroundSettings(config)`。请求或解析失败被 `catch` 捕获并记录 `console.error`，页面改用 `applyFallbackConfig()`（内置数组与 `setBackgroundSettings({})`），不会白屏。背景由 `setBackgroundSettings(config)` 逐字段处理。
+   - **启动竞态**：`loadDefaultConfig()` 开始时取一个递增的 `startupToken`；`loadPreset()` 成功取得预设后与 `importFromJSON()` 确认导入后都会调用 `invalidateStartupRequest()` 使在途的启动请求失效。启动请求返回时若代号已变化，其结果（成功或失败）一律丢弃，用户在等待期间明确选择的配置不会被覆盖或持久化。预设请求失败或用户取消确认时不调用失效，启动结果照常生效。
+   - **结构校验**：`isValidConfig()` 要求配置是普通对象，且 `searchEngines`、`modules` 若提供则必须是数组。本地配置、默认响应、预设文件与导入 JSON 都先经校验再进入状态，因此 `{ "searchEngines": {}, "modules": [] }` 这类结构错误的配置不会让 `.find()`、`.map()` 等渲染期调用抛错。
+   - **存储不可用**：`loadConfig()` 捕获 `getItem` 抛出的异常并继续默认加载；`saveConfig()` 捕获 `setItem` 抛出的异常（如禁用站点存储或超出配额），保留内存中的导航并记录 `console.warn`。
 2. **用户选择预设**：`index.html` 的预设按钮调用 `loadPreset(preset.key)`。确认覆盖后，函数以 `fetch()` 请求 `configs/${presetKey}.json?v=${Date.now()}`，并设置 `cache: "no-cache"`；HTTP 状态不成功时抛出错误，成功后调用 `response.json()`。
-3. **替换而非深合并**：`loadPreset()` 用配置中的 `searchEngines`、`modules` 整体替换当前数组，缺失或假值才使用内置数组；随后设置选中的搜索引擎并调用 `setBackgroundSettings(config)`。背景字段按是否存在取值，缺省为 `#46a3ff`、两个空图片字段和 `0.5`；`bgOpacity` 不是数值时也回退为 `0.5`。预设与当前配置之间没有逐项或深合并。
-4. **持久化与应用**：`saveConfig()` 写入 `naviConfig`，`applyBackground()` 更新 `document.body` 并再次保存。背景优先级为 `bgImageData` > `bgImageUrl` > `bgColor`；请求或解析失败由 `loadPreset()` 捕获并提示。
+3. **替换而非深合并**：`loadPreset()` 与 `importFromJSON()` 都先经 `isValidConfig()` 校验，再用 `applyConfig()` 以配置中的 `searchEngines`、`modules` 整体替换当前数组，缺失或假值才使用内置数组；随后设置选中的搜索引擎并调用 `setBackgroundSettings(config)`。背景字段按是否存在取值，缺省为 `#46a3ff`、两个空图片字段和 `0.5`；`bgOpacity` 不是数值时也回退为 `0.5`。预设与当前配置之间没有逐项或深合并。结构无效的预设文件会让 `loadPreset()` 走失败提示；结构无效的导入 JSON 会提示格式错误且不覆盖当前配置。
+4. **持久化与应用**：`saveConfig()` 写入 `naviConfig`，`applyBackground()` 更新 `document.body` 并再次保存；写入被拒绝时保留内存中的配置并继续。背景优先级为 `bgImageData` > `bgImageUrl` > `bgColor`；请求或解析失败由 `loadPreset()` 捕获并提示。
 5. **页面消费**：`index.html` 遍历 `searchEngines` 渲染引擎标签，遍历 `modules` 和 `links` 渲染链接。`handleUnifiedSearch()` 对非空查询拼接 `searchUrl?queryParam=encodeURIComponent(query)`；空查询且 `homeUrl` 非空时打开引擎首页。
 6. **后续保存与导入导出**：对 `searchEngines`、`modules` 的深度监听及 `selectedSearchEngineId` 的监听会调用 `saveConfig()`。`importFromJSON()` 对导入 JSON 采用与预设加载相同的数组替换、内置回退和背景处理方式；`handleConfigUpload()` 用 `FileReader` 读取文件后进入同一导入流程。导出文本由 `updateExportedConfig()` 生成，`downloadConfig()` 下载。
 

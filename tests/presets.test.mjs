@@ -5,13 +5,22 @@ import { readFileSync } from "node:fs";
 const readConfig = (file) =>
   JSON.parse(readFileSync(new URL(`../configs/${file}`, import.meta.url), "utf8"));
 
+const FA_FIXTURE_URL = new URL("./fixtures/font-awesome-4.7.0-icons.txt", import.meta.url);
+
+// 解析图标白名单：兼容 LF 与 CRLF 行尾，并忽略空白行。
+// 返回解析出的类名集合，供测试与行尾兼容性检查共用。
+function parseFaIconList(text) {
+  return new Set(
+    text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0),
+  );
+}
+
 // 独立的 Font Awesome 4.7.0 图标类名白名单（见 tests/fixtures/README.md）。
 // 静态数据，不从被测配置生成，测试期间不发网络请求。
-const FA_4_7_0_ICONS = new Set(
-  readFileSync(new URL("./fixtures/font-awesome-4.7.0-icons.txt", import.meta.url), "utf8")
-    .split("\n")
-    .filter((line) => line.length > 0),
-);
+const FA_4_7_0_ICONS = parseFaIconList(readFileSync(FA_FIXTURE_URL, "utf8"));
 
 // 设计文档 Work 预设的全部模块标题，顺序固定。
 const WORK_MODULE_TITLES = [
@@ -143,6 +152,13 @@ const OLD_CONFIG_NAMES = {
   "minimal_old.json": "极简配置_old",
   "full_old.json": "完整配置_old",
 };
+
+// 已确认失效、需要迁移到新地址的旧链接：只更新新预设，`_old` 快照保持原值。
+// 旧地址 https://translate.google.cn/ 现为 Google 的“请收藏我们的网址”迁移页，
+// 页面自身把用户导向其中文的翻译入口（实施时经 HTTP 核实）。
+const MIGRATED_LINK_URLS = [
+  ["Google翻译(CN)", "https://translate.google.com.hk/?hl=zh-CN"],
+];
 
 // 三个旧预设去重后的链接标题总数；旧链接必须全部迁入新预设，不得遗漏。
 const OLD_UNIQUE_LINK_TITLE_COUNT = 60;
@@ -322,6 +338,30 @@ test("新预设的图标全部为 Font Awesome 4.7.0 可用类名", () => {
   }
 });
 
+test("FA 图标白名单解析兼容 LF 与 CRLF 行尾", () => {
+  // 不依赖网络：用合成的行尾样本验证解析器，再确认仓库内 fixture 的解析结果与之一致。
+  const sample = ["fa-500px", "fa-address-book", "fa-address-book-o"];
+  const lf = parseFaIconList(sample.join("\n") + "\n");
+  const crlf = parseFaIconList(sample.join("\r\n") + "\r\n");
+  assert.deepEqual([...lf], sample, "LF 行尾应解析出相同的类名");
+  assert.deepEqual([...crlf], sample, "CRLF 行尾不得把 \\r 带入类名");
+  assert.deepEqual([...crlf], [...lf], "LF 与 CRLF 解析结果应一致");
+
+  // 行尾、首尾空白与空行均不应产生伪类名。
+  const messy = parseFaIconList("\r\n  fa-500px  \r\n\r\nfa-github\r\n\n");
+  assert.deepEqual([...messy], ["fa-500px", "fa-github"]);
+
+  // 仓库中的真实 fixture 必须能完整解析为已知规模的白名单。
+  const raw = readFileSync(FA_FIXTURE_URL, "utf8");
+  const parsed = parseFaIconList(raw);
+  assert.equal(parsed.size, 786, "FA 4.7.0 白名单应解析出 786 个类名");
+  assert.equal(FA_4_7_0_ICONS.size, 786);
+  assert.ok(parsed.has("fa-youtube-square"), "末尾类名不应因行尾丢失");
+  assert.ok([...parsed].every((icon) => /^fa-[a-z0-9-]+$/.test(icon)), "解析结果不应残留控制字符");
+  // 确认当前检出的 fixture 不含 CR：若未来被转换为 CRLF，上面的解析器仍能正确处理。
+  assert.equal(raw.includes("\r"), false, "仓库中的 fixture 应保持 LF 行尾");
+});
+
 test("新预设的链接 URL 全部为 http(s) 绝对地址", () => {
   // 共有结构检查只要求 URL 可解析；新预设额外要求协议为 http(s)，避免空串或相对路径进入静态配置。
   for (const file of NEW_CONFIG_FILES) {
@@ -395,4 +435,39 @@ test("旧配置按原始结构保留且名称带 _old 后缀", () => {
     assert.equal(Object.hasOwn(config, "selectedSearchEngineId"), false, `${file} 不应补加 selectedSearchEngineId`);
     assert.equal(config.bgImageData, "", `${file} 的 bgImageData 应保持为空`);
   }
+});
+
+test("失效的旧地址只在新预设中迁移，_old 快照保持原值", () => {
+  const dev = readConfig("default.json");
+  const devUrls = new Map();
+  for (const mod of dev.modules) {
+    for (const link of mod.links) {
+      devUrls.set(link.title, link.url);
+    }
+  }
+
+  for (const [title, expectedUrl] of MIGRATED_LINK_URLS) {
+    assert.ok(devUrls.has(title), `default.json 缺少链接 ${title}`);
+    assert.equal(devUrls.get(title), expectedUrl, `${title} 在 default.json 中应迁移到 ${expectedUrl}，实际 ${devUrls.get(title)}`);
+    assert.doesNotMatch(devUrls.get(title), /translate\.google\.cn/, `${title} 不应仍指向迁移公告页`);
+    assert.doesNotThrow(() => new URL(expectedUrl), `迁移后的地址应可解析: ${expectedUrl}`);
+  }
+
+  // 旧快照是历史记录，不应被这次迁移修改。
+  // 原始快照中含该地址的文件必须保持原值（minimal_old 本来就没有这条链接）。
+  let snapshotsWithLegacyUrl = 0;
+  for (const file of OLD_CONFIG_FILES) {
+    const config = readConfig(file);
+    const urls = new Set();
+    for (const mod of config.modules) {
+      for (const link of mod.links) urls.add(link.url);
+    }
+    if (file !== "minimal_old.json") {
+      assert.ok(urls.has("https://translate.google.cn/"), `${file} 的历史快照不应被修改`);
+      snapshotsWithLegacyUrl += 1;
+    } else {
+      assert.equal(urls.has("https://translate.google.cn/"), false, `${file} 不应被补加该链接`);
+    }
+  }
+  assert.equal(snapshotsWithLegacyUrl, 2, "default_old 与 full_old 都应保留原始地址");
 });

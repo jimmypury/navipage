@@ -60,6 +60,12 @@ createApp({
       linkSortables: [],
       linkRowRefs: {},
       versionInfo: VERSION,
+
+      // 启动加载的内部状态（不导出）：
+      // startupToken 用于使在途的默认配置请求结果失效；
+      // configIsFallback 表示当前配置是未经用户修改的内置回退。
+      startupToken: 0,
+      configIsFallback: false,
     };
   },
 
@@ -107,29 +113,61 @@ createApp({
   methods: {
     // 初始化配置
     async loadConfig() {
-      const saved = localStorage.getItem("naviConfig");
+      let saved;
+      try {
+        saved = localStorage.getItem("naviConfig");
+      } catch (e) {
+        // 浏览器禁用站点存储（如 SecurityError）：视同没有本地配置，继续加载默认配置。
+        console.warn("读取本地配置失败，继续加载默认配置", e);
+      }
       if (saved) {
         try {
           const config = JSON.parse(saved);
-          this.searchEngines =
-            config.searchEngines || this.getDefaultSearchEngines();
-          this.modules = config.modules || this.getDefaultModules();
-          this.setBackgroundSettings(config);
-          // 初始化选中的搜索引擎
-          this.selectedSearchEngineId =
-            config.selectedSearchEngineId ||
-            (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
+          if (!this.isValidConfig(config)) {
+            throw new Error("本地配置结构无效：searchEngines 与 modules 必须是数组");
+          }
+          if (this.isUntouchedFallback(config)) {
+            // 本地保存的是未经用户修改的临时回退：丢弃并重新请求默认配置。
+            await this.loadDefaultConfig();
+            return;
+          }
+          this.applyConfig(config);
+          return;
         } catch (e) {
           console.error("加载配置失败", e);
-          await this.loadDefaultConfig();
         }
-      } else {
-        await this.loadDefaultConfig();
       }
+      await this.loadDefaultConfig();
+    },
+
+    // 请求默认配置失败时写入的临时回退带 isFallback 标记。
+    // 只有内容仍与内置数据完全一致时才视为“未经用户修改”；
+    // 用户在回退状态下主动编辑后内容不再匹配，配置按普通配置保留。
+    isUntouchedFallback(config) {
+      return (
+        config?.isFallback === true &&
+        JSON.stringify(config.searchEngines) ===
+          JSON.stringify(this.getDefaultSearchEngines()) &&
+        JSON.stringify(config.modules) === JSON.stringify(this.getDefaultModules())
+      );
+    },
+
+    // 启动代号：每次进入 loadDefaultConfig() 时递增。异步请求返回后
+    // 只有代号仍匹配才允许写入状态；用户在等待期间显式加载预设或
+    // 导入配置会调用 invalidateStartupRequest()，使旧请求结果失效。
+    nextStartupToken() {
+      this.startupToken += 1;
+      return this.startupToken;
+    },
+
+    // 用户显式选择了配置：使在途的启动请求结果失效，避免覆盖用户选择。
+    invalidateStartupRequest() {
+      this.startupToken += 1;
     },
 
     // 加载开发预设作为默认配置；请求或解析失败时回退到内置数据
     async loadDefaultConfig() {
+      const token = this.nextStartupToken();
       try {
         const response = await fetch("configs/default.json", {
           cache: "no-cache",
@@ -140,22 +178,61 @@ createApp({
           );
         }
         const config = await response.json();
-        this.searchEngines =
-          config.searchEngines || this.getDefaultSearchEngines();
-        this.modules = config.modules || this.getDefaultModules();
-        this.selectedSearchEngineId =
-          config.selectedSearchEngineId ||
-          (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
-        this.setBackgroundSettings(config);
+        if (!this.isValidConfig(config)) {
+          throw new Error("默认配置结构无效：searchEngines 与 modules 必须是数组");
+        }
+        // 等待期间用户已显式选择其他配置：丢弃本次启动结果。
+        if (token !== this.startupToken) {
+          return;
+        }
+        this.applyConfig(config);
       } catch (e) {
+        if (token !== this.startupToken) {
+          return;
+        }
         console.error("加载默认配置失败，使用内置默认数据", e);
-        this.searchEngines = this.getDefaultSearchEngines();
-        this.modules = this.getDefaultModules();
-        // 初始化选中的搜索引擎
-        this.selectedSearchEngineId =
-          this.searchEngines.length > 0 ? this.searchEngines[0].id : null;
-        this.setBackgroundSettings({});
+        this.applyFallbackConfig();
       }
+    },
+
+    // 配置对象的结构校验：必须是普通对象，且提供的集合字段必须是数组。
+    // 字段缺省（或为 null）时维持旧的内置回退行为，由 applyConfig 处理。
+    isValidConfig(config) {
+      if (!config || typeof config !== "object" || Array.isArray(config)) {
+        return false;
+      }
+      for (const key of ["searchEngines", "modules"]) {
+        if (config[key] != null && !Array.isArray(config[key])) {
+          return false;
+        }
+      }
+      return true;
+    },
+
+    // 统一应用一份配置：集合字段缺失或为 null 时回退到内置数组。
+    // 调用方须先通过 isValidConfig()，保证非数组不会进入状态。
+    applyConfig(config = {}) {
+      this.searchEngines =
+        config.searchEngines || this.getDefaultSearchEngines();
+      this.modules = config.modules || this.getDefaultModules();
+      this.selectedSearchEngineId =
+        config.selectedSearchEngineId ||
+        (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
+      this.setBackgroundSettings(config);
+      // 应用任何非回退来源的配置后，当前状态不再是临时回退。
+      if (config.isFallback !== true) {
+        this.configIsFallback = false;
+      }
+    },
+
+    // 请求失败时的内置回退；标记为临时配置，下次启动重新请求默认配置。
+    applyFallbackConfig() {
+      this.configIsFallback = true;
+      this.applyConfig({
+        isFallback: true,
+        searchEngines: this.getDefaultSearchEngines(),
+        modules: this.getDefaultModules(),
+      });
     },
 
     saveConfig() {
@@ -168,7 +245,20 @@ createApp({
         bgOpacity: this.bgOpacity,
         selectedSearchEngineId: this.selectedSearchEngineId,
       };
-      localStorage.setItem("naviConfig", JSON.stringify(config));
+      // 当前配置是内置回退且用户尚未修改其内容时，保留临时标记，
+      // 以便下次启动重新请求默认配置；用户一旦编辑，内容不再匹配，标记不再写入。
+      if (
+        this.configIsFallback === true &&
+        this.isUntouchedFallback({ ...config, isFallback: true })
+      ) {
+        config.isFallback = true;
+      }
+      try {
+        localStorage.setItem("naviConfig", JSON.stringify(config));
+      } catch (e) {
+        // 浏览器禁用站点存储或超出配额：保留内存中的导航，不影响交互。
+        console.warn("保存配置失败，配置仅在当前页面有效", e);
+      }
     },
 
     // 默认搜索引擎
@@ -709,14 +799,14 @@ createApp({
     importFromJSON() {
       try {
         const config = JSON.parse(this.importedConfig);
+        if (!this.isValidConfig(config)) {
+          alert("配置格式错误：searchEngines 与 modules 必须是数组！");
+          return;
+        }
         if (confirm("确定导入此配置？当前配置将被覆盖！")) {
-          this.searchEngines =
-            config.searchEngines || this.getDefaultSearchEngines();
-          this.modules = config.modules || this.getDefaultModules();
-          this.setBackgroundSettings(config);
-          this.selectedSearchEngineId =
-            config.selectedSearchEngineId ||
-            (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
+          // 用户显式选择配置：在途的启动请求结果不得再覆盖它。
+          this.invalidateStartupRequest();
+          this.applyConfig(config);
           this.saveConfig();
           this.applyBackground();
           alert("配置导入成功！");
@@ -761,13 +851,13 @@ createApp({
         }
 
         const config = await response.json();
-        this.searchEngines =
-          config.searchEngines || this.getDefaultSearchEngines();
-        this.modules = config.modules || this.getDefaultModules();
-        this.selectedSearchEngineId =
-          config.selectedSearchEngineId ||
-          (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
-        this.setBackgroundSettings(config);
+        if (!this.isValidConfig(config)) {
+          throw new Error("配置文件结构无效：searchEngines 与 modules 必须是数组");
+        }
+        // 预设已成功取得：此时才让在途的启动请求失效，确保晚到的默认
+        // 配置结果不会覆盖用户的选择；预设请求失败则不影响启动结果。
+        this.invalidateStartupRequest();
+        this.applyConfig(config);
 
         this.saveConfig();
         this.applyBackground();
