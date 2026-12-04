@@ -1,6 +1,6 @@
 const VERSION = Object.freeze({
-  APP: "2.0.0",
-  CONFIG_EXPORT: "2.0.0",
+  APP: "2.1.0",
+  CONFIG_EXPORT: "2.1.0",
 });
 
 const { createApp } = Vue;
