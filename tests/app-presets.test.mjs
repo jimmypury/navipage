@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 // options.data() 生成全新状态并重新绑定 methods，彼此互不干扰。
 let vueOptions = null;
 global.Vue = {
+  markRaw: value => value,
   createApp(options) {
     vueOptions = options;
     return { mount() {} };
@@ -23,6 +24,9 @@ function createHost(options) {
   Object.assign(host, state);
   for (const [name, fn] of Object.entries(options.methods)) {
     host[name] = fn.bind(host);
+  }
+  for (const [name, getter] of Object.entries(options.computed)) {
+    Object.defineProperty(host, name, { get: getter.bind(host) });
   }
   host.calls = [];
   return host;
@@ -134,6 +138,132 @@ function silenceConsoleError() {
 
 // 使用内置回退时应得到的搜索引擎 id 序列。
 const BUILTIN_ENGINE_IDS = [1, 2, 3];
+
+// Sortable 在触发 onEnd 前已把节点放入目标行，此时节点仍带着源模块的属性。
+function setupLinkDrag(t) {
+  t.after(stubGlobals({ confirmImpl: () => true }));
+  const host = createHost(vueOptions);
+  host.applyConfig();
+  host.modules.push({ id: 4, title: "空模块", links: [] });
+  host.editMode = true;
+  host.$refs = {};
+  host.$nextTick = (fn) => fn();
+  const handlers = new Map();
+  globalThis.Sortable = { create(row, options) { handlers.set(row, options); } };
+  t.after(() => { delete globalThis.Sortable; });
+  for (const mod of host.modules) {
+    host.linkRowRefs[mod.id] = {
+      children: mod.links.map(link => ({
+        getAttribute: key => String(key === "data-link-id" ? link.id : mod.id),
+      })),
+      querySelector() { return this.children[0] ?? null; },
+      insertBefore(node, ref) {
+        this.children.splice(ref ? this.children.indexOf(ref) : this.children.length, 0, node);
+      },
+    };
+  }
+  host.initSortable();
+  function drag(source, target, oldIndex, newIndex, originalEvent) {
+    const from = host.linkRowRefs[source.id];
+    const to = host.linkRowRefs[target.id];
+    const [item] = from.children.splice(oldIndex, 1);
+    to.children.splice(newIndex, 0, item);
+    item.remove = () => to.children.splice(to.children.indexOf(item), 1);
+    handlers.get(from).onEnd({ from, to, item, oldIndex, newIndex, originalEvent });
+  }
+  return { host, drag };
+}
+
+test("跨模块拖到首位时，按目标容器移动链接", t => {
+  const { host, drag } = setupLinkDrag(t);
+  const [source, target] = host.modules;
+  const [first] = source.links;
+  drag(source, target, 0, 0);
+  assert.equal(target.links[0].url, first.url);
+  assert.equal(source.links.length, 2);
+});
+
+test("拖入空模块时保留原编号", t => {
+  const { host, drag } = setupLinkDrag(t);
+  const [source, , , empty] = host.modules;
+  const second = source.links[1];
+  drag(source, empty, 1, 0);
+  assert.equal(empty.links[0].url, second.url);
+  assert.equal(empty.links[0].id, 2);
+});
+
+test("快速跨过中间模块时，以浏览器实际放下链接的行作为目标", t => {
+  const { host, drag } = setupLinkDrag(t);
+  const [source, middle, , empty] = host.modules;
+  const [first] = source.links;
+  const original = structuredClone(middle.links);
+  drag(source, middle, 0, 1, {
+    type: "drop",
+    target: { closest: selector => selector === ".link-module .row" ? host.linkRowRefs[empty.id] : null },
+  });
+  assert.deepEqual(middle.links, original);
+  assert.deepEqual(empty.links, [first]);
+});
+
+test("跨模块拖拽遇到相同编号，删除移入的链接后原有链接全部保留", t => {
+  const { host, drag } = setupLinkDrag(t);
+  const [source, target] = host.modules;
+  const original = structuredClone(target.links);
+  const url = source.links[0].url;
+  drag(source, target, 0, 1);
+  assert.equal(target.links[1].url, url);
+  host.deleteLink(target, target.links[1].id);
+  assert.deepEqual(target.links, original);
+});
+
+test("同模块重新排序保留链接编号，交回 Vue 渲染前恢复节点顺序", t => {
+  const { host, drag } = setupLinkDrag(t);
+  const [source] = host.modules;
+  const row = host.linkRowRefs[source.id];
+  const nodes = [...row.children];
+  drag(source, source, 0, 2);
+  assert.deepEqual(source.links.map(link => link.id), [2, 3, 1]);
+  assert.deepEqual(row.children, nodes);
+});
+
+test("快速连续换位时，按拖动方向补上预览尚未跟上的最后一次换位", t => {
+  const { host, drag } = setupLinkDrag(t);
+  const [source] = host.modules;
+  const row = host.linkRowRefs[source.id];
+  const last = row.children[2];
+  drag(source, source, 0, 1, {
+    type: "drop",
+    target: { closest: selector => selector === ".link-module .row" ? row : last },
+  });
+  assert.deepEqual(source.links.map(link => link.id), [2, 3, 1]);
+});
+
+test("加载已有重复编号的配置后可单独删除链接，保留其他有效编号", t => {
+  t.after(stubGlobals({ confirmImpl: () => true }));
+  const host = createHost(vueOptions);
+  const modules = host.getDefaultModules();
+  modules[0].links[1].id = 1;
+  host.applyConfig({ modules });
+  const [mod] = host.modules;
+  host.deleteLink(mod, 1);
+  assert.deepEqual(mod.links.map(link => link.title), ["BiliBili", "网易云音乐"]);
+  assert.equal(mod.links[1].id, 3);
+});
+
+test("切换搜索引擎或应用背景后，导出配置与保存值一致", t => {
+  t.after(stubGlobals());
+  const host = createHost(vueOptions);
+  host.applyConfig();
+  assert.equal(JSON.parse(host.exportedConfig).selectedSearchEngineId, 1);
+  host.selectSearchEngine(2);
+  vueOptions.watch.selectedSearchEngineId.call(host);
+  assert.equal(JSON.parse(host.exportedConfig).selectedSearchEngineId, 2);
+  host.bgColor = "#123456";
+  host.bgOpacity = 0;
+  host.applyBackground();
+  const { version, exportDate, ...exported } = JSON.parse(host.exportedConfig);
+  assert.deepEqual(exported, JSON.parse(localStorage.getItem("naviConfig")));
+});
 
 test("data().presets 按固定顺序列出五个预设入口", async () => {
   const options = vueOptions;
@@ -359,7 +489,7 @@ test("有效本地配置存在时不请求默认 JSON 并保留选中引擎与�
   }
 });
 
-test("mounted() 在 loadConfig 完成后才执行 initSortable、updateExportedConfig、applyBackground", async () => {
+test("mounted() 在 loadConfig 完成后才初始化拖拽、应用背景并提供已加载配置的导出", async () => {
   const options = vueOptions;
   const fixture = await loadPresetFixture("default");
   let resolveFetch = null;
@@ -373,10 +503,9 @@ test("mounted() 在 loadConfig 完成后才执行 initSortable、updateExportedC
   try {
     const host = createHost(options);
 
-    // 将三个初始化调用替换为仅记录的 stub；initSortable 原实现依赖
+    // 将两个初始化调用替换为仅记录的 stub；initSortable 原实现依赖
     // this.$refs 与 Sortable，在宿主中无法运行，记录顺序才是本测试的关注点。
     host.initSortable = () => host.calls.push("initSortable");
-    host.updateExportedConfig = () => host.calls.push("updateExportedConfig");
     host.applyBackground = () => host.calls.push("applyBackground");
 
     // 包装 loadConfig，记录其开始与真正完成的时刻。
@@ -404,9 +533,9 @@ test("mounted() 在 loadConfig 完成后才执行 initSortable、updateExportedC
       "loadConfig:start",
       "loadConfig:done",
       "initSortable",
-      "updateExportedConfig",
       "applyBackground",
     ]);
+    assert.deepEqual(JSON.parse(host.exportedConfig).modules, fixture.modules);
     assert.deepEqual(host.modules, fixture.modules, "mounted 结束时配置已就位");
   } finally {
     restore();

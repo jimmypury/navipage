@@ -212,7 +212,7 @@
             <div v-show="settingsTab === 'import-export'" class="settings-section">
               <div class="form-group">
                 <label>导出配置 (JSON)</label>
-                <textarea v-model="exportedConfig" class="form-control" rows="10" readonly></textarea>
+                <textarea :value="exportedConfig" class="form-control" rows="10" readonly></textarea>
                 <button class="btn btn-primary btn-margin-top" @click="downloadConfig">
                   <i class="fa fa-download"></i> 下载配置文件
                 </button>

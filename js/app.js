@@ -1,6 +1,6 @@
 const VERSION = Object.freeze({
-  APP: "2.1.0",
-  CONFIG_EXPORT: "2.1.0",
+  APP: "2.1.1",
+  CONFIG_EXPORT: "2.1.1",
 });
 
 const { createApp } = Vue;
@@ -42,7 +42,6 @@ createApp({
       currentLinkIndex: -1,
 
       // 导入导出
-      exportedConfig: "",
       importedConfig: "",
 
       // 预设配置
@@ -54,10 +53,8 @@ createApp({
         { name: "完整配置_old", key: "full_old" },
       ],
 
-      // 拖拽实例
-      searchEngineSortable: null,
-      moduleSortable: null,
-      linkSortables: [],
+      // Sortable 依赖实例本身解除事件监听，避免 Vue 将它包装成代理。
+      sortables: Vue.markRaw([]),
       linkRowRefs: {},
       versionInfo: VERSION,
 
@@ -70,6 +67,18 @@ createApp({
   },
 
   computed: {
+    exportedConfig() {
+      return JSON.stringify({
+        ...this.getUserConfig(),
+        version: VERSION.CONFIG_EXPORT,
+        exportDate: new Date().toISOString(),
+      }, null, 2);
+    },
+
+    moduleIds() {
+      return this.modules.map((module) => module.id);
+    },
+
     selectedSearchEngine() {
       return (
         this.searchEngines.find((e) => e.id === this.selectedSearchEngineId) ||
@@ -81,11 +90,17 @@ createApp({
   async mounted() {
     await this.loadConfig();
     this.initSortable();
-    this.updateExportedConfig();
     this.applyBackground();
   },
 
   watch: {
+    // 编辑期间新增模块或切换预设后，等新容器渲染完成再绑定拖拽。
+    moduleIds: {
+      flush: "post",
+      handler() {
+        if (this.editMode) this.initSortable();
+      },
+    },
     editMode() {
       this.$nextTick(() => {
         this.initSortable();
@@ -97,14 +112,12 @@ createApp({
     searchEngines: {
       handler() {
         this.saveConfig();
-        this.updateExportedConfig();
       },
       deep: true,
     },
     modules: {
       handler() {
         this.saveConfig();
-        this.updateExportedConfig();
       },
       deep: true,
     },
@@ -215,6 +228,15 @@ createApp({
       this.searchEngines =
         config.searchEngines || this.getDefaultSearchEngines();
       this.modules = config.modules || this.getDefaultModules();
+      // 旧版跨模块拖拽可能已保存重复编号。保留首次出现的编号和所有链接。
+      for (const module of this.modules) {
+        if (!Array.isArray(module?.links)) continue;
+        const seen = new Set();
+        for (const link of module.links) {
+          if (seen.has(link.id)) link.id = this.nextLinkId(module.links);
+          seen.add(link.id);
+        }
+      }
       this.selectedSearchEngineId =
         config.selectedSearchEngineId ||
         (this.searchEngines.length > 0 ? this.searchEngines[0].id : null);
@@ -235,8 +257,8 @@ createApp({
       });
     },
 
-    saveConfig() {
-      const config = {
+    getUserConfig() {
+      return {
         searchEngines: this.searchEngines,
         modules: this.modules,
         bgColor: this.bgColor,
@@ -245,6 +267,10 @@ createApp({
         bgOpacity: this.bgOpacity,
         selectedSearchEngineId: this.selectedSearchEngineId,
       };
+    },
+
+    saveConfig() {
+      const config = this.getUserConfig();
       // 当前配置是内置回退且用户尚未修改其内容时，保留临时标记，
       // 以便下次启动重新请求默认配置；用户一旦编辑，内容不再匹配，标记不再写入。
       if (
@@ -394,23 +420,12 @@ createApp({
 
     // 初始化拖拽
     initSortable() {
-      // 先销毁现有实例
-      try {
-        if (this.searchEngineSortable) {
-          this.searchEngineSortable.destroy();
-          this.searchEngineSortable = null;
+      for (const sortable of this.sortables.splice(0)) {
+        try {
+          sortable.destroy();
+        } catch (e) {
+          console.warn("销毁Sortable实例时出错:", e);
         }
-        if (this.moduleSortable) {
-          this.moduleSortable.destroy();
-          this.moduleSortable = null;
-        }
-        // 销毁所有链接拖拽实例
-        this.linkSortables.forEach((sortable) => {
-          if (sortable) sortable.destroy();
-        });
-        this.linkSortables = [];
-      } catch (e) {
-        console.warn("销毁Sortable实例时出错:", e);
       }
 
       if (!this.editMode) {
@@ -423,7 +438,7 @@ createApp({
       const searchContainer = this.$refs.searchEnginesContainer;
       if (searchContainer) {
         try {
-          this.searchEngineSortable = Sortable.create(searchContainer, {
+          const sortable = Sortable.create(searchContainer, {
             animation: 150,
             handle: ".drag-handle",
             ghostClass: "sortable-ghost",
@@ -435,6 +450,7 @@ createApp({
               });
             },
           });
+          this.sortables.push(sortable);
         } catch (e) {
           console.error("初始化搜索引擎拖拽失败:", e);
         }
@@ -444,7 +460,7 @@ createApp({
       const modulesContainer = this.$refs.modulesContainer;
       if (modulesContainer) {
         try {
-          this.moduleSortable = Sortable.create(modulesContainer, {
+          const sortable = Sortable.create(modulesContainer, {
             animation: 150,
             handle: ".panel-heading-custom",
             ghostClass: "sortable-ghost",
@@ -456,6 +472,7 @@ createApp({
               });
             },
           });
+          this.sortables.push(sortable);
         } catch (e) {
           console.error("初始化模块拖拽失败:", e);
         }
@@ -468,62 +485,29 @@ createApp({
           try {
             const sortable = Sortable.create(rowEl, {
               group: "links", // 同一组可以跨容器拖拽
+              draggable: ".link-item",
               animation: 150,
               ghostClass: "sortable-ghost",
               filter: ".fa-plus-circle, .fa-edit, .fa-trash",
               preventOnFilter: false,
-              onEnd: (evt) => {
-                const linkId = parseInt(evt.item.getAttribute("data-link-id"));
-                const oldModuleId = parseInt(
-                  evt.item.getAttribute("data-module-id")
-                );
+              onEnd: (event) => {
+                const { from, item, oldIndex } = event;
+                const { row, index } = vm.linkDropPosition(event);
+                // 先撤销 Sortable 的 DOM 移动，让 Vue 根据数据重新渲染。
+                item.remove();
+                from.insertBefore(item, from.children[oldIndex] || null);
+                if (from === row && oldIndex === index) return;
+                const target = vm.modules.find((m) => vm.linkRowRefs[m.id] === row);
+                if (!target || !module.links[oldIndex]) return;
 
-                // 获取新模块ID - 从目标容器的第一个链接获取
-                let newModuleId = oldModuleId;
-                const firstLinkInTarget =
-                  evt.to.querySelector("[data-module-id]");
-                if (firstLinkInTarget) {
-                  newModuleId = parseInt(
-                    firstLinkInTarget.getAttribute("data-module-id")
-                  );
+                const [link] = module.links.splice(oldIndex, 1);
+                if (target !== module && target.links.some((l) => l.id === link.id)) {
+                  link.id = vm.nextLinkId(target.links);
                 }
-
-                // 找到源模块和目标模块
-                const oldModuleIndex = vm.modules.findIndex(
-                  (m) => m.id === oldModuleId
-                );
-                const newModuleIndex = vm.modules.findIndex(
-                  (m) => m.id === newModuleId
-                );
-
-                if (oldModuleIndex !== -1 && newModuleIndex !== -1) {
-                  // 从源模块中移除链接
-                  const linkIndex = vm.modules[oldModuleIndex].links.findIndex(
-                    (l) => l.id === linkId
-                  );
-                  if (linkIndex !== -1) {
-                    const link = vm.modules[oldModuleIndex].links.splice(
-                      linkIndex,
-                      1
-                    )[0];
-                    // 更新链接的模块ID（如果跨模块移动）
-                    // 注意：data-module-id 会在下次渲染时自动更新
-
-                    // 添加到目标模块
-                    vm.modules[newModuleIndex].links.splice(
-                      evt.newIndex,
-                      0,
-                      link
-                    );
-                    // 强制触发响应式更新和保存
-                    vm.$nextTick(() => {
-                      vm.saveConfig();
-                    });
-                  }
-                }
+                target.links.splice(index, 0, link);
               },
             });
-            vm.linkSortables.push(sortable);
+            vm.sortables.push(sortable);
           } catch (e) {
             console.error("初始化链接拖拽失败 (模块" + module.id + "):", e);
           }
@@ -631,6 +615,33 @@ createApp({
     },
 
     // 链接管理
+    linkDropPosition({ from, to, oldIndex, newIndex, originalEvent }) {
+      // Sortable 换位后会短暂忽略移动。快速拖动时，原生落点可能已经越过预览位置。
+      if (originalEvent?.type === "drop") {
+        const row = originalEvent.target.closest(".link-module .row");
+        const hovered = originalEvent.target.closest(".link-item");
+        if (row && row !== to) {
+          const index = hovered ? [...row.children].indexOf(hovered) : row.children.length;
+          return { row, index };
+        }
+        if (row === from && from === to && hovered) {
+          const index = [...row.children].indexOf(hovered);
+          if ((oldIndex < newIndex && index > newIndex) ||
+              (oldIndex > newIndex && index < newIndex)) {
+            return { row, index };
+          }
+        }
+      }
+      return { row: to, index: newIndex };
+    },
+
+    nextLinkId(links) {
+      const ids = new Set(links.map((link) => link.id));
+      let id = ids.size + 1;
+      while (ids.has(id)) id++;
+      return id;
+    },
+
     addLink(module) {
       this.currentLinkModuleIndex = this.modules.findIndex(
         (m) => m.id === module.id
@@ -682,7 +693,7 @@ createApp({
           { ...this.currentLink };
       } else {
         const module = this.modules[this.currentLinkModuleIndex];
-        const newId = Math.max(...module.links.map((l) => l.id), 0) + 1;
+        const newId = this.nextLinkId(module.links);
         module.links.push({ ...this.currentLink, id: newId });
       }
       this.closeLinkModal();
@@ -769,21 +780,6 @@ createApp({
     },
 
     // 导入导出
-    updateExportedConfig() {
-      const config = {
-        searchEngines: this.searchEngines,
-        modules: this.modules,
-        bgColor: this.bgColor,
-        bgImageUrl: this.bgImageUrl,
-        bgImageData: this.bgImageData,
-        bgOpacity: this.bgOpacity,
-        selectedSearchEngineId: this.selectedSearchEngineId,
-        version: VERSION.CONFIG_EXPORT,
-        exportDate: new Date().toISOString(),
-      };
-      this.exportedConfig = JSON.stringify(config, null, 2);
-    },
-
     downloadConfig() {
       const blob = new Blob([this.exportedConfig], {
         type: "application/json",
