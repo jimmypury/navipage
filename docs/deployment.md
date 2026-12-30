@@ -1,6 +1,6 @@
 # 部署与验收
 
-Jimmy’s Navi v2.2.0 开发版沿用静态托管，主页放在域名根路径。站点不需要 Node 或 Python 后端。Node 用于运行测试，Python 可选用于本地预览。当前 GitHub 仓库的 `main` 推送会触发 Cloudflare Workers Builds，合入生产分支前先在独立目录验收。
+Jimmy’s Navi v2.2.0 沿用静态托管，主页放在域名根路径。站点不需要 Node 或 Python 后端。Node 用于运行测试，Python 可选用于本地预览。当前 GitHub 仓库的 `main` 推送会触发 Cloudflare Workers Builds，合入生产分支前先在独立目录验收。
 
 ## 本地预览
 
