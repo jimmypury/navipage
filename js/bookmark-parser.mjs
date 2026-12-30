@@ -138,11 +138,24 @@ function stripNonContent(html) {
     .replace(/<\?[\s\S]*?(?:\?>|$)/g, " ");
 }
 
-function hrefFromAttrs(attrsRaw) {
-  // Consume complete attributes so a title containing “href=” cannot supply the URL.
+function anchorAttributes(attrsRaw) {
+  // 逐个读取完整属性，避免把标题文字里的 href= 当作链接地址。
+  const attributes = Object.create(null);
   for (const [, key, double, single, bare] of attrsRaw.matchAll(ATTRIBUTE)) {
-    if (key.toLowerCase() === "href") return decodeHtmlEntities(double ?? single ?? bare);
+    const name = key.toLowerCase();
+    if (name === "href" || name === "title" || name === "aria-label") {
+      attributes[name] ??= decodeHtmlEntities(double ?? single ?? bare);
+    }
   }
+  return attributes;
+}
+
+export function readableTitle(value, url) {
+  const title = normalizeLabel(value);
+  if (!title || /^https?:\/\//i.test(title)) return "";
+  const host = hostnameOf(url).toLowerCase();
+  const text = title.toLowerCase().replace(/\/$/, "");
+  return text === host || text === host.replace(/^www\./, "") ? "" : title;
 }
 
 /**
@@ -242,7 +255,11 @@ export function parseBookmarks(input) {
     const key = urlKey(url);
     const valid = key !== "";
     const rawTitle = normalizeLabel(decodeHtmlEntities(current.text.join("")));
-    const title = rawTitle || (valid ? hostnameOf(url) : "") || "未命名链接";
+    let title = rawTitle;
+    if ((current["aria-label"] || current.title) && !readableTitle(rawTitle, url)) {
+      title = readableTitle(current["aria-label"], url) || readableTitle(current.title, url) || rawTitle;
+    }
+    title ||= (valid ? hostnameOf(url) : "") || "未命名链接";
     const path = currentPath();
     entries.push({
       index: entries.length,
@@ -307,7 +324,7 @@ export function parseBookmarks(input) {
         aborted = failure("TOO_MANY_LINKS");
         return;
       }
-      anchor = { href: hrefFromAttrs(attrsRaw), text: [] };
+      anchor = { ...anchorAttributes(attrsRaw), text: [] };
     }
   }
 

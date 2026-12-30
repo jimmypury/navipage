@@ -716,6 +716,43 @@ test("同一收藏的多种表示只添加一次，网址优先，按地址关�
   assert.equal(host.accepted.length, 3);
 });
 
+test("Edge 拖入同一网址时保留中文收藏原名，不让域名覆盖名称", () => {
+  const url = "https://www.baidu.com/";
+  const host = createHost();
+  for (const [extra, expected, files = []] of [
+    [{ "text/plain": "我的百度" }, "我的百度"],
+    [{ "text/plain": `常用搜索\r\n${url}` }, "常用搜索"],
+    [{ "text/x-moz-url": `${url}\n资料检索` }, "资料检索"],
+    [{ "text/html": `<a href="${url}" title="百度 &amp; 工具">${url}</a>` }, "百度 & 工具"],
+    [{ "text/html": `<a href="${url}" aria-label="查资料"><img alt=""></a>` }, "查资料"],
+    [{ "text/html": `<a href="${url}">我的搜索入口</a>` }, "我的搜索入口"],
+    [{ "text/plain": url }, "工作搜索", [makeFile("工作搜索.url", "application/octet-stream")]],
+    [{ "text/plain": url, "text/html": `<a href="${url}">www.baidu.com</a>` }, "百度"],
+    [{}, "百度"],
+  ]) {
+    const dt = dataTransfer({ files, data: { "text/uri-list": url, ...extra } });
+    host.onPageDrop(dragEvent({ dataTransfer: dt }));
+    assert.deepEqual(host.accepted.at(-1).entries, [{ title: expected, url }]);
+  }
+});
+
+test("仅网址时可复用已保存名称，显式标题优先，不跨站点套用标题", () => {
+  const url = "https://www.baidu.com/";
+  const host = createHost({ modules: [{ id: 1, links: [{ title: "常用检索", url }] }] });
+  const drop = data => {
+    host.onPageDrop(dragEvent({ dataTransfer: dataTransfer({ data }) }));
+    return host.accepted.at(-1).entries;
+  };
+  assert.equal(drop({ "text/plain": url })[0].title, "常用检索");
+  assert.equal(drop({ "text/uri-list": url, "text/plain": "新名字" })[0].title, "新名字");
+  const entries = drop({
+    "text/uri-list": "https://baidu.com/\nhttps://www.baidu.com.example.org/\nhttps://unknown.example/",
+    "text/plain": "单个标题",
+    "text/html": '<a href="https://different.example/">无关收藏</a>',
+  });
+  assert.deepEqual(entries.map(e => e.title), ["百度", "www.baidu.com.example.org", "unknown.example"]);
+});
+
 test("Windows .url 和 .website 快捷方式支持 UTF-8 与 UTF-16，忽略图标和无效地址", async () => {
   const host = createHost();
   const text = "\uFEFF[other]\r\nURL=https://ignored.example/\r\n[InternetShortcut]\r\nURL=https://example.org/?q=a=b\r\nIconFile=ignored";

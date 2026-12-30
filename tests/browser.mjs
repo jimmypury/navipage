@@ -210,11 +210,24 @@ try {
   for (const type of ["dragEnter", "dragOver", "drop"]) {
     await cdp.send("Input.dispatchDragEvent", { ...drag, type });
   }
-  await cdp.detach();
   assert.equal(await page.inputValue("#target-module"), "2");
   assert.equal(await page.inputValue("#link-title"), "我的收藏");
   assert.equal(await page.inputValue("#link-url"), "https://edge.example/?q=1&x=2");
   await close();
+  const baidu = "https://www.baidu.com/";
+  for (const [items, expected] of [
+    [[{ mimeType: "text/uri-list", data: baidu }], "百度"],
+    [[{ mimeType: "text/uri-list", data: baidu }, { mimeType: "text/plain", data: "我的中文收藏" }], "我的中文收藏"],
+    [[{ mimeType: "text/html", data: `<a href="${baidu}" title="中文搜索">www.baidu.com</a>` }], "中文搜索"],
+  ]) {
+    for (const type of ["dragEnter", "dragOver", "drop"]) {
+      await cdp.send("Input.dispatchDragEvent", { ...drag, type, data: { items, dragOperationsMask: 3 } });
+    }
+    assert.equal(await page.inputValue("#link-url"), baidu);
+    assert.equal(await page.inputValue("#link-title"), expected);
+    await close();
+  }
+  await cdp.detach();
   await first.evaluate(el => {
     const data = new DataTransfer();
     data.items.add(new File(["[InternetShortcut]\r\nURL=https://shortcut.example/"], "Edge.url"));

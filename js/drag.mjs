@@ -2,7 +2,7 @@
 // 组件提供：editMode、modules、searchEngines、$refs、linkRowRefs、sortables、
 // dragging、dropTarget、modalOpen，以及 saveConfig、acceptDrop、notify。
 import { isWebUrl } from "./config.mjs";
-import { parseBookmarks, urlKey } from "./bookmark-parser.mjs";
+import { parseBookmarks, readableTitle, urlKey } from "./bookmark-parser.mjs";
 
 const MESSAGES = {
   multiple: "一次只能拖入一个 HTML 书签文件",
@@ -81,7 +81,7 @@ function parseUrlLines(text, strict) {
       if (strict) return [];
       continue;
     }
-    entries.push({ title: new URL(line).hostname, url: line });
+    entries.push({ url: line });
   }
   return entries;
 }
@@ -90,14 +90,14 @@ function parseMozUrl(text) {
   const entries = [];
   let current = null;
   const flush = () => {
-    if (current) entries.push({ title: current.title || current.hostname, url: current.url });
+    if (current) entries.push(current);
   };
   for (const raw of splitLines(text)) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     if (isWebUrl(line)) {
       flush();
-      current = { url: line, hostname: new URL(line).hostname, title: "" };
+      current = { url: line, title: "" };
     } else if (current && !current.title) {
       current.title = line.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
     }
@@ -105,24 +105,77 @@ function parseMozUrl(text) {
   flush();
   return entries;
 }
+// 仅在浏览器没有传出可用标题时，用精确的首页域名补全常用站点。
+const HOME_TITLES = new Map([
+  ["baidu.com", "百度"], ["bing.com", "Bing"], ["google.com", "Google"],
+  ["github.com", "GitHub"], ["zhihu.com", "知乎"], ["bilibili.com", "哔哩哔哩"],
+  ["douban.com", "豆瓣"], ["weibo.com", "微博"], ["taobao.com", "淘宝"], ["jd.com", "京东"],
+]);
+
+function localTitles(modules) {
+  const titles = new Map();
+  for (const module of modules) {
+    for (const { url, title } of module.links) {
+      const key = urlKey(url);
+      if (!titles.has(key) && readableTitle(title, url)) titles.set(key, title);
+    }
+  }
+  return titles;
+}
+
+function siteTitle(url) {
+  const site = new URL(url);
+  const home = /^\/(?:index\.(?:html?|php))?$/i.test(site.pathname);
+  const name = home && !site.port && HOME_TITLES.get(site.hostname.replace(/^www\./, ""));
+  return name || site.hostname;
+}
+
+function singleTitle(dt, text, url) {
+  const key = urlKey(url);
+  const lines = splitLines(text).map(s => s.trim()).filter(Boolean);
+  const names = lines.filter(s => urlKey(s) !== key);
+  if (names.length === 1 && !names[0].startsWith("#") && !/^[a-z][\w+.-]*:/i.test(names[0])) {
+    const name = readableTitle(names[0], url);
+    if (name) return name;
+  }
+  const file = dt?.files?.length === 1 && dt.files[0];
+  if (file && /\.(url|website)$/i.test(file.name)) {
+    return readableTitle(file.name.replace(/\.(url|website)$/i, ""), url);
+  }
+  return "";
+}
+
 // Edge 可以同时给出网址、HTML 锚点和一个虚拟文件。同步读取字符串，
 // 离开 drop 事件后浏览器会收回对 DataTransfer 的访问权限。
-export function readEntries(dt) {
+export function readEntries(dt, modules = []) {
   const read = (type) => { try { return dt?.getData?.(type) || ""; } catch (e) { return ""; } };
   let uriList = parseUrlLines(read("text/uri-list"), false);
   if (!uriList.length) uriList = parseUrlLines(read("URL"), false);
   const mozUrl = parseMozUrl(read("text/x-moz-url"));
-  const plain = parseUrlLines(read("text/plain"), true);
+  const text = read("text/plain");
+  const plain = parseUrlLines(text, true);
   const html = read("text/html");
   // 只提取链接和文字，不渲染拖入的 HTML，也不加载其中的资源。
   const anchors = html && /<a\s/i.test(html)
     ? parseBookmarks(`<DL>${html}</DL>`).entries.filter(a => a.valid).map(({ title, url }) => ({ title, url }))
     : [];
-  const primary = uriList.length ? uriList : mozUrl.length ? mozUrl : plain;
-  if (!primary.length) return anchors;
-  if (!anchors.length) return primary;
-  const titles = new Map(anchors.map(a => [urlKey(a.url), a.title]));
-  return primary.map(({ title, url }) => ({ title: titles.get(urlKey(url)) || title, url }));
+  const primary = [uriList, mozUrl, plain, anchors].find(list => list.length);
+  if (!primary) return [];
+  const titles = new Map();
+  for (const entry of [...mozUrl, ...anchors]) {
+    const title = readableTitle(entry.title, entry.url);
+    if (title) titles.set(urlKey(entry.url), title);
+  }
+  let saved;
+  return primary.map(({ url, title }) => {
+    const key = urlKey(url);
+    const supplied = readableTitle(title, url) || titles.get(key) ||
+      (primary.length === 1 && (readableTitle(read("text/x-moz-url-desc"), url) || singleTitle(dt, text, url)));
+    if (supplied) return { url, title: supplied };
+    // 仅在确实缺少标题时遍历一次本地收藏，多条拖入也共用这份索引。
+    saved ??= localTitles(modules);
+    return { url, title: saved.get(key) || siteTitle(url) };
+  });
 }
 
 // Windows InternetShortcut 是文本文件。仅读取 URL 字段，忽略图标等其他路径。
@@ -139,7 +192,8 @@ async function readShortcut(file) {
     if (!section || !/^URL\s*=/i.test(line)) continue;
     const url = line.slice(line.indexOf("=") + 1).trim();
     if (!isWebUrl(url)) return null;
-    return { title: file.name.replace(/\.(url|website)$/i, "") || new URL(url).hostname, url };
+    const title = readableTitle(file.name.replace(/\.(url|website)$/i, ""), url);
+    return { title: title || siteTitle(url), url };
   }
   return null;
 }
@@ -337,7 +391,7 @@ export const dragMethods = {
     if (files.length === 1 && isHtmlFile(files[0]) && !/\.(url|website)$/i.test(files[0].name)) {
       return this.acceptDrop({ file: files[0], entries: [], moduleId });
     }
-    const entries = readEntries(dt);
+    const entries = readEntries(dt, this.modules);
     if (entries.length) return this.acceptDrop({ file: null, entries, moduleId });
     if (files.length && files.every(f => /\.(url|website)$/i.test(f.name))) {
       return Promise.all(files.map(file => readShortcut(file).catch(() => null))).then(links => {

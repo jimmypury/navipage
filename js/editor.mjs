@@ -78,7 +78,7 @@ export const editorMethods = {
   pasteLink(event) {
     // 只在新增表单的空网址栏接管整条链接，保留正常的文本选区编辑行为。
     if (this.currentLink.id || this.currentLink.url || !event.clipboardData) return;
-    const entries = readEntries(event.clipboardData);
+    const entries = readEntries(event.clipboardData, this.modules);
     if (entries.length !== 1) return;
     event.preventDefault();
     this.currentLink.url = entries[0].url;
