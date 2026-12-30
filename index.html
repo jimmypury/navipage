@@ -119,6 +119,7 @@
     </main>
     <div class="fab-container" :inert="modalOpen || null" @keydown.esc="fabMenuOpen = false">
       <div class="fab-menu" v-if="fabMenuOpen">
+        <button class="fab-button add" @click="quickAddLink"><i class="fa fa-link"></i>添加链接</button>
         <button class="fab-button edit" @click="toggleEditMode"><i class="fa fa-pencil"></i>{{editMode ? '完成编辑' : '编辑模式'}}</button>
         <button class="fab-button settings" @click="openSettings()"><i class="fa fa-cog"></i>设置</button>
       </div>
@@ -214,7 +215,7 @@
                   <label for="link-title">链接标题</label>
                   <input id="link-title" class="form-control" v-model.trim="currentLink.title" />
                   <label for="link-url">链接网址</label>
-                  <input id="link-url" class="form-control" type="url" placeholder="https://example.com" v-model.trim="currentLink.url" />
+                  <input id="link-url" ref="linkUrl" class="form-control" type="url" placeholder="粘贴收藏链接或输入 https://example.com" v-model.trim="currentLink.url" @paste="pasteLink" />
                   <span class="muted" v-if="duplicateLink">已收藏在「{{ duplicateLink }}」，保存时可选择保留重复项。</span>
                   <label for="aliases">搜索别名</label>
                   <div class="aliases">

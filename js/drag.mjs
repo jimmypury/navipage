@@ -2,14 +2,15 @@
 // 组件提供：editMode、modules、searchEngines、$refs、linkRowRefs、sortables、
 // dragging、dropTarget、modalOpen，以及 saveConfig、acceptDrop、notify。
 import { isWebUrl } from "./config.mjs";
+import { parseBookmarks, urlKey } from "./bookmark-parser.mjs";
 
 const MESSAGES = {
   multiple: "一次只能拖入一个 HTML 书签文件",
   folder: "暂不支持拖入文件夹，请拖入 HTML 书签文件或使用粘贴链接",
-  notHtml: "仅支持拖入 HTML 书签文件（.html / .htm）",
-  unreadable: "未识别到可导入的链接，请粘贴链接或导入 HTML 书签文件",
+  notHtml: "请拖入网页链接、Windows 网址快捷方式或 HTML 书签文件。",
+  unreadable: "未收到可用的网址。请复制收藏链接，在右下角「+ → 添加链接」中粘贴。",
 };
-const ACCEPTED_TYPES = new Set(["text/uri-list", "text/x-moz-url", "text/plain"]);
+const ACCEPTED_TYPES = new Set(["text/uri-list", "text/x-moz-url", "text/plain", "text/html", "url"]);
 const states = new WeakMap();
 
 function stateOf(vm) {
@@ -47,11 +48,15 @@ function moduleIdFrom(target, modules) {
   return modules.some((module) => module.id === id) ? id : null;
 }
 const dragTypes = (dt) => Array.from(dt?.types || []).map((type) => String(type).toLowerCase());
-const hasPayload = (dt) =>
-  dragTypes(dt).length > 0 || (dt?.files?.length || 0) > 0 || (dt?.items?.length || 0) > 0;
 function canAccept(dt) {
   const types = dragTypes(dt);
   return types.includes("files") || types.some((type) => ACCEPTED_TYPES.has(type)) || (dt?.files?.length || 0) > 0;
+}
+// 外部收藏只进行复制或创建链接，不能向来源请求“移动”或删除原收藏。
+function externalEffect(allowed) {
+  if (allowed === "link" || allowed === "linkMove") return "link";
+  if (allowed === "none" || allowed === "move") return "none";
+  return "copy";
 }
 function containsDirectory(dt) {
   return Array.from(dt?.items || []).some(
@@ -100,14 +105,43 @@ function parseMozUrl(text) {
   flush();
   return entries;
 }
-// 按 uri-list → x-moz-url → text/plain 顺序采用首个可用格式，避免重复解析等价载荷。
-function readEntries(dt) {
+// Edge 可以同时给出网址、HTML 锚点和一个虚拟文件。同步读取字符串，
+// 离开 drop 事件后浏览器会收回对 DataTransfer 的访问权限。
+export function readEntries(dt) {
   const read = (type) => { try { return dt?.getData?.(type) || ""; } catch (e) { return ""; } };
-  const uriList = parseUrlLines(read("text/uri-list"), false);
-  if (uriList.length) return uriList;
+  let uriList = parseUrlLines(read("text/uri-list"), false);
+  if (!uriList.length) uriList = parseUrlLines(read("URL"), false);
   const mozUrl = parseMozUrl(read("text/x-moz-url"));
-  if (mozUrl.length) return mozUrl;
-  return parseUrlLines(read("text/plain"), true);
+  const plain = parseUrlLines(read("text/plain"), true);
+  const html = read("text/html");
+  // 只提取链接和文字，不渲染拖入的 HTML，也不加载其中的资源。
+  const anchors = html && /<a\s/i.test(html)
+    ? parseBookmarks(`<DL>${html}</DL>`).entries.filter(a => a.valid).map(({ title, url }) => ({ title, url }))
+    : [];
+  const primary = uriList.length ? uriList : mozUrl.length ? mozUrl : plain;
+  if (!primary.length) return anchors;
+  if (!anchors.length) return primary;
+  const titles = new Map(anchors.map(a => [urlKey(a.url), a.title]));
+  return primary.map(({ title, url }) => ({ title: titles.get(urlKey(url)) || title, url }));
+}
+
+// Windows InternetShortcut 是文本文件。仅读取 URL 字段，忽略图标等其他路径。
+async function readShortcut(file) {
+  if (file.size > 65536) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const encoding = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le"
+    : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "utf-8";
+  const lines = splitLines(new TextDecoder(encoding, { fatal: true }).decode(bytes));
+  let section = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.startsWith("[")) section = /^\[InternetShortcut\]$/i.test(line);
+    if (!section || !/^URL\s*=/i.test(line)) continue;
+    const url = line.slice(line.indexOf("=") + 1).trim();
+    if (!isWebUrl(url)) return null;
+    return { title: file.name.replace(/\.(url|website)$/i, "") || new URL(url).hostname, url };
+  }
+  return null;
 }
 function moveItem(list, from, to) {
   if (!Array.isArray(list) || !Number.isInteger(from) || !Number.isInteger(to)) return false;
@@ -254,19 +288,19 @@ export const dragMethods = {
       return;
     }
     const dt = event.dataTransfer;
-    if (!dt || !hasPayload(dt)) {
+    if (!dt) {
       resetFeedback(this);
       return;
     }
     // 阻止浏览器把拖入的 URL/文件当作导航打开。
     event.preventDefault();
-    if (!canAccept(dt)) {
+    dt.dropEffect = externalEffect(dt.effectAllowed);
+    if (!canAccept(dt) || dt.dropEffect === "none") {
       resetFeedback(this);
       return;
     }
     this.dragging = true;
     this.dropTarget = moduleIdFrom(event.target, this.modules) ?? "page";
-    dt.dropEffect = "copy";
   },
 
   onPageDragLeave(event) {
@@ -297,16 +331,23 @@ export const dragMethods = {
     const moduleId = moduleIdFrom(event.target, this.modules);
     event.preventDefault();
     resetFeedback(this);
+    const token = ++stateOf(this).token;
     if (dt && containsDirectory(dt)) return this.notify(MESSAGES.folder);
     const files = Array.from(dt?.files || []);
-    if (files.length > 1) return this.notify(MESSAGES.multiple);
-    if (files.length === 1) {
-      if (!isHtmlFile(files[0])) return this.notify(MESSAGES.notHtml);
+    if (files.length === 1 && isHtmlFile(files[0]) && !/\.(url|website)$/i.test(files[0].name)) {
       return this.acceptDrop({ file: files[0], entries: [], moduleId });
     }
     const entries = readEntries(dt);
-    if (!entries.length) return this.notify(MESSAGES.unreadable);
-    return this.acceptDrop({ file: null, entries, moduleId });
+    if (entries.length) return this.acceptDrop({ file: null, entries, moduleId });
+    if (files.length && files.every(f => /\.(url|website)$/i.test(f.name))) {
+      return Promise.all(files.map(file => readShortcut(file).catch(() => null))).then(links => {
+        if (stateOf(this).token !== token || this.modalOpen) return;
+        if (links.some(link => !link)) return this.notify(MESSAGES.unreadable);
+        this.acceptDrop({ file: null, entries: links, moduleId });
+      });
+    }
+    if (files.length) return this.notify(files.length > 1 ? MESSAGES.multiple : MESSAGES.notHtml);
+    this.notify(MESSAGES.unreadable);
   },
 
   onPageDragEnd() {

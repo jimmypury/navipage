@@ -673,7 +673,60 @@ test("外部 dragover 设置模块/页面落点，仅对可接收数据提示", 
   assert.equal(host.dropTarget, null);
   const emptyOver = dragEvent({ target: body, dataTransfer: dataTransfer() });
   host.onPageDragOver(emptyOver);
-  assert.equal(emptyOver.defaultPrevented, false);
+  // Some browser UI drags hide all formats until drop. Accept dragover to receive it.
+  assert.equal(emptyOver.defaultPrevented, true);
+  assert.equal(host.dropTarget, null);
+});
+
+test("Edge 只允许链接时不强制复制，拖入不请求移动源收藏", () => {
+  const host = createHost();
+  for (const [allowed, effect] of [["link", "link"], ["linkMove", "link"], ["copyLink", "copy"], ["move", "none"]]) {
+    const dt = dataTransfer({ types: ["text/html"] });
+    dt.effectAllowed = allowed;
+    const event = dragEvent({ dataTransfer: dt });
+    host.onPageDragOver(event);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(dt.dropEffect, effect);
+    assert.equal(host.dragging, effect !== "none");
+  }
+});
+
+test("Edge 拖入 HTML 片段时无需完整书签文件，脚本及非网页地址忽略", () => {
+  const host = createHost({ modules: makeModules() });
+  const target = makeElement({ classes: ["link-module"], attrs: { "data-id": "2" } });
+  const dt = dataTransfer({ data: { "text/html": `<!--StartFragment--><a href="https://example.com/?x=1&amp;y=2"><strong>文档</strong> &amp; 示例</a>
+    <a href="javascript:void(0)">跳过</a><a href="/relative">相对路径</a>
+    <script><a href="https://ignored.example/">跳过</a></script><!--EndFragment-->` } });
+  host.onPageDrop(dragEvent({ target, dataTransfer: dt }));
+  assert.deepEqual(host.accepted, [{ file: null, moduleId: 2, entries: [
+    { title: "文档 & 示例", url: "https://example.com/?x=1&y=2" },
+  ] }]);
+});
+
+test("同一收藏的多种表示只添加一次，网址优先，按地址关联标题", () => {
+  const host = createHost();
+  for (const type of ["text/uri-list", "URL", "text/plain"]) {
+    const dt = dataTransfer({ files: [makeFile("收藏.url", "application/octet-stream")], data: {
+      [type]: "https://example.org/",
+      "text/html": '<a href="https://other.example/">无关链接</a><a href="https://EXAMPLE.org:443">Edge 收藏</a>',
+    } });
+    host.onPageDrop(dragEvent({ dataTransfer: dt }));
+    assert.deepEqual(host.accepted.at(-1).entries, [{ title: "Edge 收藏", url: "https://example.org/" }]);
+  }
+  assert.equal(host.accepted.length, 3);
+});
+
+test("Windows .url 和 .website 快捷方式支持 UTF-8 与 UTF-16，忽略图标和无效地址", async () => {
+  const host = createHost();
+  const text = "\uFEFF[other]\r\nURL=https://ignored.example/\r\n[InternetShortcut]\r\nURL=https://example.org/?q=a=b\r\nIconFile=ignored";
+  const files = [new File([text], "书签.url"), new File([Buffer.from(text, "utf16le")], "资料.WEBSITE")];
+  await host.onPageDrop(dragEvent({ dataTransfer: dataTransfer({ files }) }));
+  assert.deepEqual(host.accepted[0].entries, ["书签", "资料"].map(title => ({title, url: "https://example.org/?q=a=b"})));
+  for (const content of ["[InternetShortcut]\nURL=javascript:alert(1)", "URL=https://example.org/", "a".repeat(65537)]) {
+    await host.onPageDrop(dragEvent({ dataTransfer: dataTransfer({ files: [new File([content], "忽略.url")] }) }));
+  }
+  assert.equal(host.accepted.length, 1);
+  assert.equal(host.notices.length, 3);
 });
 
 test("dragleave 仅在离开页面时清除提示", (t) => {

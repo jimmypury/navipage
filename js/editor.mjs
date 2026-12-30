@@ -1,5 +1,6 @@
 import { nextId, normalizeAliases, prepareConfig, userConfig, isWebUrl } from "./config.mjs";
 import { urlKey } from "./bookmarks.mjs";
+import { readEntries } from "./drag.mjs";
 
 export function editorState() {
   return {
@@ -70,6 +71,19 @@ export const editorMethods = {
     this.iconDrafts = { fa: "fa-link", image: "", [this.currentLink.iconType]: this.currentLink.icon };
     this.openModal("link");
   },
+  quickAddLink() {
+    this.editLink(this.modules[0]);
+    this.$nextTick(() => this.$refs.linkUrl?.focus());
+  },
+  pasteLink(event) {
+    // 只在新增表单的空网址栏接管整条链接，保留正常的文本选区编辑行为。
+    if (this.currentLink.id || this.currentLink.url || !event.clipboardData) return;
+    const entries = readEntries(event.clipboardData);
+    if (entries.length !== 1) return;
+    event.preventDefault();
+    this.currentLink.url = entries[0].url;
+    if (!this.currentLink.title) this.currentLink.title = entries[0].title;
+  },
   switchIcon(type) {
     const link = this.currentLink;
     this.iconDrafts[link.iconType] = link.icon;
@@ -124,7 +138,8 @@ export const editorMethods = {
     if (!file && entries.length === 1) {
       const { url, title } = entries[0];
       if (!isWebUrl(url)) return this.notify("请拖入有效的 HTTP 或 HTTPS 链接。");
-      this.editLink(this.modules.find(m => m.id === moduleId), { title: title || new URL(url).hostname, url });
+      const target = this.modules.find(m => m.id === moduleId) ?? this.modules[0];
+      this.editLink(target, { title: title || new URL(url).hostname, url });
       return;
     }
     this.openSettings("bookmarks");

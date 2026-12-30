@@ -197,6 +197,45 @@ try {
   assert.equal((await state()).modules[0].links.at(-1).url, "https://example.com/");
   console.log("PASS appearance, link editor, search, download and external drop");
 
+  // Emulate a browser UI drag whose source permits Link (2) but not Copy (1).
+  const cdp = await page.context().newCDPSession(page);
+  const second = page.locator(".link-module").nth(1);
+  const box = await second.locator(".module-toggle").boundingBox();
+  const html = '<a href="https://edge.example/?q=1&amp;x=2">我的收藏</a>';
+  const drag = {
+    x: box.x + 15, y: box.y + 8,
+    data: { items: [{ mimeType: "text/html", data: html }], dragOperationsMask: 2 },
+  };
+  const previous = await state();
+  for (const type of ["dragEnter", "dragOver", "drop"]) {
+    await cdp.send("Input.dispatchDragEvent", { ...drag, type });
+  }
+  await cdp.detach();
+  assert.equal(await page.inputValue("#target-module"), "2");
+  assert.equal(await page.inputValue("#link-title"), "我的收藏");
+  assert.equal(await page.inputValue("#link-url"), "https://edge.example/?q=1&x=2");
+  await close();
+  await first.evaluate(el => {
+    const data = new DataTransfer();
+    data.items.add(new File(["[InternetShortcut]\r\nURL=https://shortcut.example/"], "Edge.url"));
+    el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
+  });
+  assert.equal(await page.inputValue("#link-title"), "Edge");
+  assert.equal(await page.inputValue("#link-url"), "https://shortcut.example/");
+  await close();
+  await page.click(".fab-main");
+  await page.click(".fab-button.add");
+  await page.locator("#link-url").evaluate((el, fragment) => {
+    const data = new DataTransfer();
+    data.setData("text/html", fragment);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, cancelable: true, bubbles: true }));
+  }, html);
+  assert.equal(await page.inputValue("#link-title"), "我的收藏");
+  assert.equal(await page.inputValue("#link-url"), "https://edge.example/?q=1&x=2");
+  await close();
+  assert.deepEqual(await state(), previous);
+  console.log("PASS link-only drop, InternetShortcut, paste and cancel");
+
   const preview = async name => {
     await page.setInputFiles(".bm-file-input", resolve(root, `tests/fixtures/bookmarks/${name}.html`));
     await page.locator(".bm-preview").waitFor();
