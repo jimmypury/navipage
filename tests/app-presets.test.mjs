@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { prepareConfig } from "../js/config.mjs";
+import { searchUrl } from "../js/search.mjs";
 
 // 捕获 Vue.createApp 收到的 options。app.js 在模块顶层直接调用 createApp，
 // 且 Node 会缓存 ESM 模块，因此整个文件只导入一次；每个测试通过
@@ -29,6 +31,9 @@ function createHost(options) {
     Object.defineProperty(host, name, { get: getter.bind(host) });
   }
   host.calls = [];
+  host.$refs = {};
+  host.$nextTick = fn => fn();
+  host.notify = message => { host.message = message; };
   return host;
 }
 
@@ -42,7 +47,7 @@ function stubGlobals({
   confirmImpl,
   alertImpl,
 } = {}) {
-  const keys = ["localStorage", "fetch", "document", "confirm", "alert"];
+  const keys = ["localStorage", "fetch", "document", "window", "confirm", "alert"];
   const originals = new Map(
     keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)])
   );
@@ -73,8 +78,8 @@ function stubGlobals({
   if (confirmImpl) define("confirm", confirmImpl);
   if (alertImpl) define("alert", alertImpl);
 
-  // applyBackground() 写 document.body.style；用普通对象即可。
-  define("document", { body: { style: {} } });
+  define("document", { documentElement: { dataset: {} } });
+  define("window", { addEventListener() {} });
 
   return function restore() {
     for (const [key, descriptor] of originals) {
@@ -100,9 +105,14 @@ function createDeferred() {
 
 // 读取仓库中的真实预设文件，作为 fetch 替身的响应体。
 async function loadPresetFixture(key) {
-  return JSON.parse(
+  const fixture = JSON.parse(
     await readFile(new URL(`../configs/${key}.json`, import.meta.url), "utf8")
   );
+  for (const module of fixture.modules) {
+    module.collapsed = false;
+    for (const link of module.links) link.aliases = [];
+  }
+  return fixture;
 }
 
 // 启动请求（configs/default.json）挂起在 deferred 上，其余预设请求直接读文件返回。
@@ -120,7 +130,7 @@ function createDeferredStartupFetch(startup) {
   return { fetchImpl, requests };
 }
 
-// 用 mounted() 走完整启动流程（含 applyBackground 的持久化）；
+// 用 mounted() 走完整启动流程（含首次启动的持久化）。
 // initSortable 依赖 $refs 与 Sortable，在宿主中替换为空操作。
 function startMounted(host) {
   host.initSortable = () => {};
@@ -143,7 +153,7 @@ const BUILTIN_ENGINE_IDS = [1, 2, 3];
 function setupLinkDrag(t) {
   t.after(stubGlobals({ confirmImpl: () => true }));
   const host = createHost(vueOptions);
-  host.applyConfig();
+  host.applyConfig({ modules: host.getDefaultModules(), searchEngines: host.getDefaultSearchEngines() });
   host.modules.push({ id: 4, title: "空模块", links: [] });
   host.editMode = true;
   host.$refs = {};
@@ -156,7 +166,7 @@ function setupLinkDrag(t) {
       children: mod.links.map(link => ({
         getAttribute: key => String(key === "data-link-id" ? link.id : mod.id),
       })),
-      querySelector() { return this.children[0] ?? null; },
+      querySelectorAll() { return this.children; },
       insertBefore(node, ref) {
         this.children.splice(ref ? this.children.indexOf(ref) : this.children.length, 0, node);
       },
@@ -243,7 +253,7 @@ test("加载已有重复编号的配置后可单独删除链接，保留其他�
   const host = createHost(vueOptions);
   const modules = host.getDefaultModules();
   modules[0].links[1].id = 1;
-  host.applyConfig({ modules });
+  host.applyConfig(prepareConfig({ modules, searchEngines: [] }, "local").value);
   const [mod] = host.modules;
   host.deleteLink(mod, 1);
   assert.deepEqual(mod.links.map(link => link.title), ["BiliBili", "网易云音乐"]);
@@ -253,14 +263,12 @@ test("加载已有重复编号的配置后可单独删除链接，保留其他�
 test("切换搜索引擎或应用背景后，导出配置与保存值一致", t => {
   t.after(stubGlobals());
   const host = createHost(vueOptions);
-  host.applyConfig();
+  host.applyConfig({ modules: host.getDefaultModules(), searchEngines: host.getDefaultSearchEngines(), selectedSearchEngineId: 1 });
   assert.equal(JSON.parse(host.exportedConfig).selectedSearchEngineId, 1);
   host.selectSearchEngine(2);
-  vueOptions.watch.selectedSearchEngineId.call(host);
   assert.equal(JSON.parse(host.exportedConfig).selectedSearchEngineId, 2);
-  host.bgColor = "#123456";
-  host.bgOpacity = 0;
-  host.applyBackground();
+  host.applyBackgroundDraft({ ...host.backgroundSettings, bgColor: "#123456", bgOpacity: 0 });
+  assert.equal(host.bgOpacity, 0);
   const { version, exportDate, ...exported } = JSON.parse(host.exportedConfig);
   assert.deepEqual(exported, JSON.parse(localStorage.getItem("naviConfig")));
 });
@@ -480,7 +488,7 @@ test("有效本地配置存在时不请求默认 JSON 并保留选中引擎与�
 
     assert.equal(requests.length, 0, "有有效本地配置时不应请求默认 JSON");
     assert.deepEqual(host.searchEngines, saved.searchEngines);
-    assert.deepEqual(host.modules, saved.modules);
+    assert.deepEqual(host.modules, saved.modules.map(m => ({ ...m, collapsed: false })));
     assert.equal(host.selectedSearchEngineId, 12, "应保留保存的选中引擎（第二项）");
     assert.equal(host.bgColor, "#123456");
     assert.equal(host.bgOpacity, 0.8);
@@ -503,10 +511,8 @@ test("mounted() 在 loadConfig 完成后才初始化拖拽、应用背景并提�
   try {
     const host = createHost(options);
 
-    // 将两个初始化调用替换为仅记录的 stub；initSortable 原实现依赖
-    // this.$refs 与 Sortable，在宿主中无法运行，记录顺序才是本测试的关注点。
+    // 背景现在由计算属性驱动，配置就绪后即可供背景层和导出共同使用。
     host.initSortable = () => host.calls.push("initSortable");
-    host.applyBackground = () => host.calls.push("applyBackground");
 
     // 包装 loadConfig，记录其开始与真正完成的时刻。
     const realLoadConfig = host.loadConfig;
@@ -533,8 +539,9 @@ test("mounted() 在 loadConfig 完成后才初始化拖拽、应用背景并提�
       "loadConfig:start",
       "loadConfig:done",
       "initSortable",
-      "applyBackground",
     ]);
+    assert.equal(host.backgroundSettings.bgColor, fixture.bgColor);
+    assert.equal(host.backgroundSettings.bgOpacity, fixture.bgOpacity);
     assert.deepEqual(JSON.parse(host.exportedConfig).modules, fixture.modules);
     assert.deepEqual(host.modules, fixture.modules, "mounted 结束时配置已就位");
   } finally {
@@ -611,8 +618,9 @@ test("启动请求晚到（失败）时，不覆盖等待期间用户确认导�
     await Promise.resolve();
 
     host.importedConfig = JSON.stringify(custom);
-    host.importFromJSON();
-    assert.ok(alerts.includes("配置导入成功！"), "导入应成功");
+    await host.importFromJSON();
+    assert.equal(host.message, "配置已恢复");
+    custom.modules[0].collapsed = false;
 
     // 启动请求此时才失败（网络错误）。
     startup.reject(new TypeError("Failed to fetch"));
@@ -716,7 +724,7 @@ test("用户在临时回退上主动编辑后，后续启动保留其修改而�
     await startMounted(first);
 
     // 用户主动编辑回退配置（添加一个模块）。
-    first.modules.push({ id: 99, title: "我的模块", links: [] });
+    first.modules.push({ id: 99, title: "我的模块", links: [], collapsed: false });
     first.saveConfig();
 
     // 第二次启动：请求仍会失败；但本地已有用户修改的配置，不应再请求默认配置。
@@ -847,23 +855,8 @@ test("localStorage.setItem 抛异常时保留内存导航且不影响交互", as
     const dev = await loadPresetFixture("default");
     assert.deepEqual(host.modules, dev.modules, "写入失败时内存中仍应有导航数据");
     assert.ok(host.exportedConfig.length > 0, "写入失败不应阻止导出快照生成");
-    // 搜索交互依赖 window.open；替身只记录调用，证明写入失败不影响交互。
-    const opened = [];
-    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      writable: true,
-      value: { open: (url, target) => opened.push({ url, target }) },
-    });
-    try {
-      host.searchQuery = "kernel";
-      host.handleUnifiedSearch({ preventDefault() {} });
-      assert.equal(opened.length, 1, "写入失败后搜索仍应发起导航");
-      assert.match(opened[0].url, /^https:\/\/www\.google\.com\/search\?q=kernel$/);
-    } finally {
-      if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
-      else delete globalThis.window;
-    }
+    assert.match(host.unsaved, /空间不足/);
+    assert.match(searchUrl(host.selectedSearchEngine, "kernel"), /^https:\/\/www\.google\.com\/search\?q=kernel$/);
   } finally {
     restoreConsole();
     restore();
@@ -893,8 +886,8 @@ test("临时回退标记与内部状态不会泄漏到导出配置中", async ()
     assert.equal(Object.hasOwn(exported, "configIsFallback"), false, "导出不应包含 configIsFallback");
     assert.deepEqual(
       Object.keys(exported).sort(),
-      ["bgColor", "bgImageData", "bgImageUrl", "bgOpacity", "exportDate", "modules", "searchEngines", "selectedSearchEngineId", "version"],
-      "导出字段集合应与修复前完全一致",
+      ["bgBlur", "bgColor", "bgImageData", "bgImageUrl", "bgOpacity", "bgOverlayColor", "bgOverlayOpacity", "compactMode", "exportDate", "modules", "schemaVersion", "searchEngines", "selectedSearchEngineId", "theme", "version"],
+      "导出只包含格式 2 规定的公开字段",
     );
   } finally {
     restoreConsole();

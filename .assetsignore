@@ -1,0 +1,11 @@
+# Cloudflare Workers 静态资源目录指向仓库根目录时，跳过非站点内容。
+/.git/
+/.github/
+/tests/
+/scripts/
+/docs/
+/README.md
+/CHANGELOG.md
+/node_modules/
+/.env*
+/navi-*.json

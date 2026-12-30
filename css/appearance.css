@@ -1,0 +1,204 @@
+/* 让负层级的背景位于正文下方、页面底色上方，不改变正文的定位。 */
+#app {
+	isolation: isolate;
+}
+
+.background-layer {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	overflow: hidden;
+	background: var(--page);
+}
+
+.background-layer > div {
+	position: absolute;
+	inset: 0;
+}
+
+.background-layer img {
+	visibility: hidden;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.bg-editor {
+	color: var(--text);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	line-height: 1.5;
+}
+
+.bg-editor p {
+	margin: 4px 0 0;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.bg-summary {
+	display: grid;
+	grid-template-columns: 108px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+}
+
+.bg-summary .background-layer {
+	position: relative;
+	z-index: 0;
+	height: 68px;
+	border-radius: 6px;
+	border: 1px solid var(--border);
+	box-shadow: var(--shadow);
+}
+
+.bg-buttons {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.bg-buttons .form-control {
+	flex: 1;
+	min-width: 0;
+}
+
+.bg-editor input[hidden] {
+	display: none;
+}
+
+.bg-local p {
+	margin: 0;
+}
+
+.bg-status {
+	margin-top: 14px;
+	flex-wrap: wrap;
+	padding: 10px 12px;
+	background: var(--hover);
+	border-radius: 6px;
+}
+
+.bg-status span {
+	flex: 1 1 170px;
+}
+
+.bg-error {
+	color: var(--danger, var(--text));
+}
+
+.bg-adjustments {
+	border-block: 1px solid var(--border);
+	padding: 14px 0;
+	display: grid;
+	grid-template-columns: 145px minmax(0, 1fr);
+	gap: 12px 24px;
+}
+
+.bg-adjustments label {
+	min-width: 0;
+	margin: 0;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+}
+
+.bg-adjustments span {
+	font-weight: normal;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.bg-adjustments .bg-color {
+	grid-template-columns: 1fr;
+}
+
+.bg-color span {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	font-family: monospace;
+}
+
+.bg-editor input[type="color"] {
+	width: 48px;
+	height: 34px;
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	background: var(--surface);
+	padding: 1px 3px;
+	cursor: pointer;
+}
+
+.bg-blur {
+	grid-column: 2;
+}
+
+.bg-editor input[type="range"] {
+	grid-column: 1 / -1;
+	width: 100%;
+	min-width: 0;
+	height: 34px;
+	margin: 0;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+
+.bg-editor :is(button, input):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.bg-actions {
+	justify-content: flex-end;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+	.bg-editor :is(button, input) {
+		min-height: 44px;
+	}
+}
+
+@media (max-width: 600px) {
+	.bg-summary {
+		grid-template-columns: 88px minmax(0, 1fr);
+		gap: 8px 12px;
+	}
+
+	.bg-summary .background-layer {
+		height: 60px;
+	}
+
+	.bg-summary button {
+		grid-column: 1 / -1;
+	}
+
+	.bg-local {
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+
+	.bg-adjustments {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+	}
+
+	.bg-adjustments .bg-color {
+		grid-template-columns: 1fr auto;
+	}
+
+	.bg-blur {
+		grid-column: 1;
+	}
+
+	.bg-actions button, .bg-local button {
+		flex: 1;
+	}
+
+	.bg-editor input[type="url"] {
+		font-size: 16px;
+	}
+}

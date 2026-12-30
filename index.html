@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
   <meta charset="utf-8" />
@@ -14,371 +14,248 @@
   <base target="_blank" />
   <link rel="icon" href="/favicon.png" />
   <title>Jimmy's Navi</title>
-  <link rel="stylesheet" href="//cdn.jimmyho.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css" />
-  <link rel="stylesheet" href="//cdn.jimmyho.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
+  <link rel="stylesheet" href="https://cdn.jimmyho.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jimmyho.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
   <link rel="stylesheet" href="/css/index.css" />
-  <!--[if lt IE 9]>
-    <script src="//cdn.jimmyho.net/npm/html5shiv@3.7.3/dist/html5shiv.min.js"></script>
-    <script src="//cdn.jimmyho.net/npm/respond.js@1.4.2/dest/respond.min.js"></script>
-  <![endif]-->
+  <link rel="stylesheet" href="/css/search.css" />
+  <link rel="stylesheet" href="/css/appearance.css" />
+  <link rel="stylesheet" href="/css/icons.css" />
+  <link rel="stylesheet" href="/css/bookmarks.css" />
 </head>
 
 <body>
-  <div id="app" :class="{'edit-mode': editMode}">
-    <div class="container">
-      <br />
-      <div class="head">
-        <h1>Jimmy's Navi</h1>
-      </div>
-      <br />
-
-      <!-- 搜索引擎区域 -->
-      <div class="search-section">
-        <!-- 统一搜索框 -->
-        <form @submit="handleUnifiedSearch" class="unified-search-form">
-          <div class="input-group input-lg">
-            <span class="input-group-addon search-addon">
-              <i class="fa fa-search search-icon"></i>
-            </span>
-            <input v-model="searchQuery" type="text" class="form-control input-lg search-input"
-              :placeholder="'使用 ' + (selectedSearchEngine ? selectedSearchEngine.name : '搜索引擎') + ' 搜索'"
-              @focus="$event.target.select()" />
-          </div>
-        </form>
-
-        <!-- 搜索引擎标签页 -->
+  <div id="navi" v-cloak>
+  <div id="app" :class="{'edit-mode': editMode}" :data-density="compactMode ? 'compact' : 'normal'">
+    <background-layer :settings="previewBackground || backgroundSettings" @error="notify('背景图片加载失败，已显示底色。')"></background-layer>
+    <main class="container" :inert="modalOpen || null">
+      <header class="masthead">
+        <h1><i class="fa fa-compass" aria-hidden="true"></i> Jimmy’s Navi</h1>
+        <div class="toolbar">
+          <button class="tool edit" :aria-pressed="editMode" @click="toggleEditMode" :disabled="!ready">
+            <i :class="editMode ? 'fa fa-check' : 'fa fa-pencil'" aria-hidden="true"></i>{{ editMode ? '完成编辑' : '编辑' }}
+          </button>
+          <button class="tool settings" @click="openSettings()" :disabled="!ready"><i class="fa fa-cog" aria-hidden="true"></i>设置</button>
+        </div>
+      </header>
+      <section class="notice" v-if="protection || sessionOnly || unsaved || originalRaw !== null" aria-live="polite">
+        <strong v-if="protection">{{ protection }} 已暂停写入，临时修改仅保留在本页。</strong>
+        <strong v-else-if="sessionOnly">仅本次使用，刷新后会重新读取原配置。</strong>
+        <strong v-else-if="unsaved">{{ unsaved }} 未保存，刷新后会丢失修改。</strong>
+        <span v-else>旧版配置已兼容加载，可先备份原始数据。</span>
+        <div class="actions">
+          <button v-if="originalRaw !== null" class="btn btn-default" @click="downloadOriginal">下载原文</button>
+          <button v-if="protection || sessionOnly || unsaved" class="btn btn-default" @click="downloadConfig">导出本页</button>
+          <button v-if="protection" class="btn btn-default" @click="recover(false)">重试读取</button>
+          <button v-if="protection || sessionOnly || unsaved" class="btn btn-primary" @click="recover(true)">保存到本机</button>
+          <button v-else class="btn btn-default" @click="originalRaw = null">知道了</button>
+        </div>
+      </section>
+      <section class="search-section" aria-label="搜索">
+        <local-search ref="search" :modules="modules" :engine="selectedSearchEngine" :disabled="modalOpen || dragging || !ready" @add-engine="openAddSearchEngine"></local-search>
         <div class="search-engines-tabs" ref="searchEnginesContainer">
-          <button v-for="engine in searchEngines" :key="engine.id" :data-id="engine.id" class="search-engine-tab"
-            :class="{'active': selectedSearchEngineId === engine.id, 'edit-mode-border': editMode}"
-            @click="selectSearchEngine(engine.id)">
-            <i v-if="editMode" class="fa fa-bars drag-handle"></i>
-            <i class="fa" :class="engine.icon"></i>
-            <span>{{ engine.name }}</span>
-            <span v-if="editMode" class="search-engine-actions">
-              <i class="fa fa-edit action-icon edit" @click.stop="editSearchEngine(engine)" title="编辑"></i>
-              <i class="fa fa-trash action-icon delete" @click.stop="deleteSearchEngine(engine.id)" title="删除"></i>
-            </span>
-          </button>
-          <button v-if="editMode" class="search-engine-tab add-search-engine-tab"
-            @click="showAddSearchEngineModal = true">
-            <i class="fa fa-plus"></i>
-            <span>添加</span>
-          </button>
-        </div>
-      </div>
-
-      <br />
-
-      <!-- 链接模块区域 -->
-      <div ref="modulesContainer">
-        <div v-for="module in modules" :key="module.id" :data-id="module.id" class="panel panel-default link-module">
-          <div v-if="module.title" class="panel-heading-custom" :class="{'drag-handle': editMode}">
-            <i v-if="editMode" class="fa fa-bars panel-drag-icon"></i>
-            <strong>{{ module.title }}</strong>
-            <div v-if="editMode" class="edit-buttons">
-              <button class="btn btn-xs btn-primary" @click="editModule(module)">
-                <i class="fa fa-edit"></i>
-              </button>
-              <button class="btn btn-xs btn-danger" @click="deleteModule(module.id)">
-                <i class="fa fa-trash"></i>
-              </button>
-            </div>
+          <div v-for="engine in searchEngines" :key="engine.id" :data-id="engine.id" class="engine-wrap">
+            <button class="search-engine-tab" :class="{active: selectedSearchEngineId === engine.id}"
+              :aria-pressed="selectedSearchEngineId === engine.id" @click="selectSearchEngine(engine.id)">
+              <i v-if="editMode" class="fa fa-bars drag-handle" aria-hidden="true"></i>
+              <i class="fa" :class="engine.icon" aria-hidden="true"></i>{{ engine.name }}
+            </button>
+            <template v-if="editMode">
+              <button class="tool" :aria-label="'编辑' + engine.name" @click="editSearchEngine(engine)"><i class="fa fa-pencil"></i></button>
+              <button class="tool danger" :aria-label="'删除' + engine.name" @click="deleteSearchEngine(engine.id)"><i class="fa fa-trash"></i></button>
+            </template>
           </div>
-          <div class="panel-body">
-            <div class="row" :ref="el => { if (el) linkRowRefs[module.id] = el }">
-              <a v-for="link in module.links" :key="link.id" :data-link-id="link.id" :data-module-id="module.id"
-                :href="editMode ? 'javascript:void(0)' : link.url" :title="link.title"
-                class="col-xs-6 col-sm-4 col-md-3 col-lg-2" :class="{'link-item': editMode}"
-                @click="editMode && $event.preventDefault()">
-                <img v-if="link.iconType === 'image' && link.icon" :src="link.icon" class="link-favicon"
-                  @error="handleImageError($event, link)" />
-                <i v-else class="fa" :class="link.icon || 'fa-link'"></i>
-                {{ link.title }}
-                <span v-if="editMode" class="link-edit-icons" @click.stop.prevent>
-                  <i class="fa fa-edit action-icon edit" @click.stop.prevent="editLink(module, link)" title="编辑"></i>
-                  <i class="fa fa-trash action-icon delete" @click.stop.prevent="deleteLink(module, link.id)"
-                    title="删除"></i>
-                </span>
-              </a>
-              <div v-if="editMode" class="col-xs-6 col-sm-4 col-md-3 col-lg-2">
-                <div class="add-link-tile" @click="addLink(module)">
-                  <i class="fa fa-plus-circle"></i> 添加链接
+          <button v-if="editMode || !searchEngines.length" class="tool add-search-engine-tab" @click="openAddSearchEngine" :disabled="!ready"><i class="fa fa-plus"></i>添加搜索引擎</button>
+        </div>
+      </section>
+      <p v-if="!ready" class="empty" role="status">正在加载收藏…</p>
+      <div v-else-if="!modules.length" class="empty">
+        <p>还没有收藏。拖入一个网址，或从浏览器导入书签。</p>
+        <button class="btn btn-primary" @click="openSettings('bookmarks')">导入书签</button>
+      </div>
+      <section ref="modulesContainer" aria-label="收藏模块" class="modules">
+        <article v-for="module in modules" :key="module.id" :data-id="module.id" class="link-module"
+          :class="{'drop-active': dropTarget === module.id}">
+          <div class="panel-heading-custom">
+            <i v-if="editMode" class="fa fa-bars panel-drag-icon" title="拖动模块"></i>
+            <button class="module-toggle" :disabled="editMode" :aria-expanded="editMode || !module.collapsed"
+              :aria-controls="'links-' + module.id" @click="toggleModule(module)">
+              <i v-if="!editMode" class="fa fa-chevron-down" :class="{folded:module.collapsed}" aria-hidden="true"></i>
+              <span>{{ module.title }}</span><small>{{ module.links.length }}</small>
+            </button>
+            <template v-if="editMode">
+              <button class="tool" :aria-label="'编辑' + module.title" @click="editModule(module)"><i class="fa fa-pencil"></i></button>
+              <button class="tool danger" :aria-label="'删除' + module.title" @click="deleteModule(module.id)"><i class="fa fa-trash"></i></button>
+            </template>
+          </div>
+          <transition name="fold" :css="!editMode && !dragging" @before-enter="startExpand" @enter="expand" @leave="shrink"
+            @after-enter="clearHeight" @after-leave="clearHeight" @enter-cancelled="clearHeight" @leave-cancelled="clearHeight">
+            <div :id="'links-' + module.id" class="module-body" v-show="editMode || !module.collapsed">
+              <div class="row" :ref="el => setRow(module.id, el)">
+                <div v-for="link in module.links" :key="link.id" :data-link-id="link.id" :data-module-id="module.id" class="link-item">
+                  <a :href="editMode ? null : link.url" :title="link.title" rel="noopener noreferrer" @click="editMode && $event.preventDefault()">
+                    <template v-if="link.iconType === 'image' && link.icon">
+                      <img :key="link.icon" :src="link.icon" alt="" referrerpolicy="no-referrer" loading="lazy" @error="imageFailed" />
+                      <i class="fa fa-link" hidden aria-hidden="true"></i>
+                    </template>
+                    <i v-else class="fa" :class="link.iconType === 'fa' ? link.icon : 'fa-link'" aria-hidden="true"></i>
+                    <span>{{ link.title }}</span>
+                  </a>
+                  <template v-if="editMode">
+                    <button class="tool edit-link" :aria-label="'编辑' + link.title" @click="editLink(module,link)"><i class="fa fa-edit"></i></button>
+                    <button class="tool danger" :aria-label="'删除' + link.title" @click="deleteLink(module,link.id)"><i class="fa fa-trash"></i></button>
+                  </template>
                 </div>
+                <button v-if="editMode" class="add-link-tile" @click="editLink(module)"><i class="fa fa-plus"></i> 添加链接</button>
               </div>
             </div>
-          </div>
-        </div>
+          </transition>
+        </article>
+      </section>
+      <button v-if="editMode" class="add-module-btn" @click="editModule()"><i class="fa fa-plus"></i> 添加链接模块</button>
+      <footer>
+        <p>© {{year}} <a href="https://navi.jimmyho.net/" target="_self">Jimmy’s Navi</a> · v{{version}} · <a href="https://status.jimmyho.net/">服务器状态</a></p>
+        <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">知识共享署名-非商业性使用-相同方式共享 4.0 国际</a>
+      </footer>
+    </main>
+    <div class="fab-container" :inert="modalOpen || null" @keydown.esc="fabMenuOpen = false">
+      <div class="fab-menu" v-if="fabMenuOpen">
+        <button class="fab-button edit" @click="toggleEditMode"><i class="fa fa-pencil"></i>{{editMode ? '完成编辑' : '编辑模式'}}</button>
+        <button class="fab-button settings" @click="openSettings()"><i class="fa fa-cog"></i>设置</button>
       </div>
-
-      <!-- 添加模块按钮 -->
-      <div v-if="editMode" class="panel panel-default add-module-btn" @click="showAddModuleModal = true">
-        <div class="panel-body text-center">
-          <i class="fa fa-plus-circle"></i>
-          <p class="add-module-text">添加链接模块</p>
-        </div>
-      </div>
-
-      <br class="clear-both" />
-      <div class="foot">
-        <p>
-          <strong>&copy;
-            <script>
-              var year = new Date();
-              year = year.getFullYear();
-              document.write(year);
-            </script>
-            <a href="https://navi.jimmyho.net/" target="_self">Jimmy's Navi</a>
-          </strong>
-          | 当前呈现版本 {{ versionInfo.APP }} |
-          <strong><a href="https://status.jimmyho.net/">服务器状态</a></strong>
-        </p>
-        <p>
-          本页内容采用
-          <strong><a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">知识共享署名-非商业性使用-相同方式共享 4.0
-              国际</a></strong>
-          进行许可
-        </p>
-      </div>
+      <button ref="fab" class="fab-main" :aria-expanded="fabMenuOpen" @click="fabMenuOpen = !fabMenuOpen" title="菜单" :disabled="!ready"><i class="fa" :class="fabMenuOpen ? 'fa-times' : 'fa-plus'"></i></button>
     </div>
+    <div v-if="dropTarget !== null" class="drop-hint">{{ dropTarget === 'page' ? '放开以添加收藏' : '放开以添加到此模块' }}</div>
+    <div v-if="message" class="toast" role="status" @click="message=''">{{ message }}</div>
 
-    <!-- 右下角悬浮按钮 -->
-    <div class="fab-container">
-      <div class="fab-menu" :class="{active: fabMenuOpen}">
-        <div class="fab-item">
-          <span class="fab-label">{{ editMode ? '完成编辑' : '编辑模式' }}</span>
-          <button class="fab-button edit" :class="{active: editMode}" @click="toggleEditMode"
-            :title="editMode ? '完成编辑' : '编辑模式'">
-            <i class="fa" :class="editMode ? 'fa-check' : 'fa-edit'"></i>
-          </button>
-        </div>
-        <div class="fab-item">
-          <span class="fab-label">设置</span>
-          <button class="fab-button settings" @click="showSettingsModal = true; fabMenuOpen = false" title="设置">
-            <i class="fa fa-cog"></i>
-          </button>
-        </div>
-      </div>
-      <button class="fab-main" :class="{active: fabMenuOpen}" @click="fabMenuOpen = !fabMenuOpen" title="菜单">
-        <i class="fa fa-plus"></i>
-      </button>
-    </div>
-
-    <!-- 设置模态框 -->
-    <div v-if="showSettingsModal" class="modal" @click.self="showSettingsModal = false">
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" @click="showSettingsModal = false">
-              &times;
-            </button>
-            <h4 class="modal-title">设置</h4>
-          </div>
-          <div class="modal-body">
-            <ul class="nav nav-tabs">
-              <li :class="{active: settingsTab === 'background'}">
-                <a href="#" @click.prevent="settingsTab = 'background'">背景设置</a>
-              </li>
-              <li :class="{active: settingsTab === 'import-export'}">
-                <a href="#" @click.prevent="settingsTab = 'import-export'">导入/导出</a>
-              </li>
-              <li :class="{active: settingsTab === 'presets'}">
-                <a href="#" @click.prevent="settingsTab = 'presets'">预设配置</a>
-              </li>
-            </ul>
-
-            <div v-show="settingsTab === 'background'" class="settings-section">
-              <div class="form-group">
-                <label>背景颜色</label>
-                <input type="color" v-model="bgColor" class="form-control" />
-              </div>
-              <div class="form-group">
-                <label>背景图片URL</label>
-                <input type="text" v-model="bgImageUrl" class="form-control" placeholder="留空使用纯色背景" />
-              </div>
-              <div class="form-group">
-                <label>上传背景图片</label>
-                <input type="file" @change="handleBgImageUpload" accept="image/*"
-                  class="form-control file-input-control" />
-              </div>
-              <div class="form-group">
-                <label>背景不透明度 ({{ bgOpacity }})</label>
-                <input type="range" v-model.number="bgOpacity" min="0" max="1" step="0.1" class="form-control" />
-              </div>
-              <button class="btn btn-primary" @click="applyBackground">
-                应用背景
-              </button>
+    <transition name="dialog">
+      <div v-if="modalOpen" class="modal" @click.self="requestClose" @keydown="handleDialogKey">
+        <div class="modal-dialog" :class="{'modal-lg':modal === 'settings'}" role="dialog" ref="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="dialog-title" ref="dialogTitle" tabindex="-1">{{ modalTitle }}</h2>
+              <button class="tool close-dialog" aria-label="关闭窗口" @click="requestClose"><i class="fa fa-times"></i></button>
             </div>
-
-            <div v-show="settingsTab === 'import-export'" class="settings-section">
-              <div class="form-group">
-                <label>导出配置 (JSON)</label>
-                <textarea :value="exportedConfig" class="form-control" rows="10" readonly></textarea>
-                <button class="btn btn-primary btn-margin-top" @click="downloadConfig">
-                  <i class="fa fa-download"></i> 下载配置文件
-                </button>
-              </div>
-              <div class="form-group">
-                <label>导入配置 (JSON)</label>
-                <textarea v-model="importedConfig" class="form-control" rows="10" placeholder="粘贴JSON配置"></textarea>
-                <button class="btn btn-success btn-margin-top" @click="importFromJSON">
-                  <i class="fa fa-upload"></i> 从JSON导入
-                </button>
-              </div>
-              <div class="form-group">
-                <label>上传配置文件</label>
-                <input type="file" @change="handleConfigUpload" accept=".json"
-                  class="form-control file-input-control" />
+            <div class="modal-body">
+              <section v-if="pending" class="notice" role="alert">
+                <strong>{{ protection || unsaved }}</strong><p>本次修改尚未应用，请选择处理方式。</p>
+                <div class="actions">
+                  <button class="btn btn-default" @click="downloadPending">下载待保存配置</button>
+                  <button class="btn btn-default" @click="pending = null">返回修改</button>
+                  <button class="btn btn-default" @click="retryCandidate(true)">仅本次使用</button>
+                  <button class="btn btn-primary" @click="retryCandidate(false)" v-if="!protection">重试保存</button>
+                </div>
+              </section>
+              <section v-if="pendingAction" class="notice" role="alert">
+                <p>有尚未应用的背景修改，请先处理草稿。</p>
+                <div class="actions">
+                  <button class="btn btn-primary" @click="settleDraft(true)">应用</button>
+                  <button class="btn btn-default" @click="settleDraft(false)">放弃修改</button>
+                  <button class="btn btn-default" @click="pendingAction = null; settingsTab = 'background'">返回修改</button>
+                </div>
+              </section>
+              <div v-show="!pending && !pendingAction">
+                <template v-if="modal === 'settings'">
+                  <nav class="settings-tabs" aria-label="设置分类">
+                    <button v-for="(label,tab) in tabs" :key="tab" :aria-pressed="tab === settingsTab" @click="changeTab(tab)">{{label}}</button>
+                  </nav>
+                  <section v-show="settingsTab === 'appearance'" class="settings-section">
+                    <h3>主题</h3>
+                    <div class="themes">
+                      <label v-for="(name,key) in {light:'浅色',dark:'深色',system:'跟随系统'}" :key="key" :class="{selected:theme === key}">
+                        <span :class="['theme-sample',key]" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <input type="radio" name="theme" :value="key" v-model="theme" @change="saveConfig" /> {{ name }}
+                      </label>
+                    </div>
+                    <label class="density"><span>紧凑模式<small>缩小模块间距，在一屏内显示更多收藏。</small></span>
+                      <input type="checkbox" v-model="compactMode" @change="saveConfig" /></label>
+                    <p class="muted">外观更改即时生效。使用 / 或 Ctrl + K 聚焦搜索，按 ↑ ↓ 选择收藏，直接回车搜索网络。</p>
+                  </section>
+                  <section v-show="settingsTab === 'background'" class="settings-section">
+                    <background-editor ref="backgroundEditor" :settings="backgroundSettings" @preview="previewBackground = $event" @apply="applyBackgroundDraft"></background-editor>
+                  </section>
+                  <section v-show="settingsTab === 'transfer'" class="settings-section">
+                    <bookmark-import ref="bookmarks" :modules="modules" :revision="revision" @merge="mergeBookmarks"></bookmark-import>
+                    <hr />
+                    <div class="actions">
+                      <button class="btn btn-primary" @click="downloadConfig"><i class="fa fa-download"></i> 下载配置文件</button>
+                      <button v-if="originalRaw !== null" class="btn btn-default" @click="downloadOriginal">下载原文</button>
+                    </div>
+                    <details><summary>预览导出的 JSON</summary><textarea aria-label="导出的配置" :value="exportedConfig" class="form-control" rows="5" readonly></textarea></details>
+                    <h3>恢复 JSON 配置</h3>
+                    <p class="muted">恢复将替换所有收藏、引擎与外观设置，建议先下载当前配置。</p>
+                    <textarea class="form-control" aria-label="导入 JSON" v-model="importedConfig" rows="3" placeholder="粘贴 JSON 配置" :disabled="busy"></textarea>
+                    <div class="actions">
+                      <button class="btn btn-default" :disabled="busy || !importedConfig.trim()" @click="importFromJSON">校验并替换配置</button>
+                      <input type="file" aria-label="选择 JSON 文件" @change="handleConfigUpload" :disabled="busy" accept=".json,application/json" />
+                    </div>
+                  </section>
+                  <section v-show="settingsTab === 'presets'" class="settings-section">
+                    <p>应用预设会替换收藏和搜索引擎。<button class="text-action" @click="downloadConfig">先下载备份</button></p>
+                    <button v-for="preset in presets" :key="preset.key" class="preset-button" :disabled="busy" @click="loadPreset(preset.key)">{{preset.name}}<i class="fa fa-angle-right"></i></button>
+                  </section>
+                  <div v-if="problems.length" class="notice" role="alert">
+                    <strong>发现 {{problems.length}} 处问题，配置未替换</strong>
+                    <div v-for="issue in problems.slice(0,20)">{{issue.path}} {{issue.message}}</div>
+                  </div>
+                </template>
+                <template v-if="modal === 'module'">
+                  <label for="module-title">模块标题</label>
+                  <input id="module-title" class="form-control" v-model.trim="currentModule.title" @keydown.enter.prevent="!$event.isComposing && saveModule()" />
+                </template>
+                <template v-if="modal === 'link'">
+                  <template v-if="!currentLink.id">
+                    <label for="target-module">保存到</label>
+                    <select id="target-module" class="form-control" v-model="targetId">
+                      <option :value="null">新建模块</option>
+                      <option v-for="module in modules" :key="module.id" :value="module.id">{{module.title}}</option>
+                    </select>
+                    <input class="form-control" v-if="targetId === null" aria-label="新模块名称" placeholder="新模块名称" v-model="newModuleTitle" />
+                  </template>
+                  <label for="link-title">链接标题</label>
+                  <input id="link-title" class="form-control" v-model.trim="currentLink.title" />
+                  <label for="link-url">链接网址</label>
+                  <input id="link-url" class="form-control" type="url" placeholder="https://example.com" v-model.trim="currentLink.url" />
+                  <span class="muted" v-if="duplicateLink">已收藏在「{{ duplicateLink }}」，保存时可选择保留重复项。</span>
+                  <label for="aliases">搜索别名</label>
+                  <div class="aliases">
+                    <button v-for="(alias,i) in currentLink.aliases" :key="alias" @click="currentLink.aliases.splice(i,1)" :aria-label="'移除别名' + alias">{{alias}} ×</button>
+                    <input id="aliases" v-model="aliasInput" placeholder="如 gh，回车或逗号分隔" @keydown.enter="addAliases" @input="!$event.isComposing && /[,，]/.test($event.target.value) && addAliases()" @blur="addAliases()" />
+                  </div>
+                  <label for="icon-type">图标类型</label>
+                  <select id="icon-type" class="form-control" :value="currentLink.iconType" @change="switchIcon($event.target.value)">
+                    <option value="fa">Font Awesome</option><option value="image">图片 URL / Favicon</option>
+                  </select>
+                  <icon-picker v-if="currentLink.iconType === 'fa'" v-model="currentLink.icon" default-icon="fa-link"></icon-picker>
+                  <input v-else class="form-control" type="url" aria-label="图标地址" placeholder="留空使用网站 favicon" v-model.trim="currentLink.icon" />
+                </template>
+                <template v-if="modal === 'engine'">
+                  <label for="engine-name">搜索引擎名称</label>
+                  <input id="engine-name" class="form-control" v-model.trim="currentSearchEngine.name" />
+                  <label for="engine-url">搜索网址</label>
+                  <input id="engine-url" class="form-control" placeholder="https://www.bing.com/search" v-model.trim="currentSearchEngine.searchUrl" />
+                  <label for="param">查询参数名</label>
+                  <input id="param" class="form-control" v-model.trim="currentSearchEngine.queryParam" />
+                  <label for="home-url">首页网址（可选）</label>
+                  <input id="home-url" class="form-control" v-model.trim="currentSearchEngine.homeUrl" />
+                  <icon-picker v-model="currentSearchEngine.icon" default-icon="fa-search"></icon-picker>
+                </template>
+                <p v-if="formError" class="form-error" role="alert">{{formError}}</p>
               </div>
             </div>
-
-            <div v-show="settingsTab === 'presets'" class="settings-section">
-              <p>选择预设配置快速加载：</p>
-              <button v-for="preset in presets" :key="preset.name" class="btn btn-default preset-button"
-                @click="loadPreset(preset.key)">
-                {{ preset.name }}
-              </button>
+            <div class="modal-footer" v-if="!pending && !pendingAction">
+              <button class="btn btn-default" @click="requestClose">{{modal === 'settings' ? '关闭' : '取消'}}</button>
+              <button v-if="modal !== 'settings'" class="btn btn-primary" @click="modal === 'module' ? saveModule() : modal === 'link' ? saveLink() : saveSearchEngine()">保存</button>
             </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-default" @click="showSettingsModal = false">
-              关闭
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 添加/编辑模块模态框 -->
-    <div v-if="showAddModuleModal || showEditModuleModal" class="modal" @click.self="closeModuleModal">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" @click="closeModuleModal">
-              &times;
-            </button>
-            <h4 class="modal-title">
-              {{ showEditModuleModal ? '编辑模块' : '添加模块' }}
-            </h4>
-          </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>模块标题</label>
-              <input type="text" v-model="currentModule.title" class="form-control" />
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-default" @click="closeModuleModal">
-              取消
-            </button>
-            <button type="button" class="btn btn-primary" @click="saveModule">
-              保存
-            </button>
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- 添加/编辑链接模态框 -->
-    <div v-if="showAddLinkModal || showEditLinkModal" class="modal" @click.self="closeLinkModal">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" @click="closeLinkModal">
-              &times;
-            </button>
-            <h4 class="modal-title">
-              {{ showEditLinkModal ? '编辑链接' : '添加链接' }}
-            </h4>
-          </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>链接标题</label>
-              <input type="text" v-model="currentLink.title" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>链接URL</label>
-              <input type="text" v-model="currentLink.url" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>图标类型</label>
-              <select v-model="currentLink.iconType" class="form-control">
-                <option value="fa">Font Awesome</option>
-                <option value="image">图片URL/Favicon</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>{{ currentLink.iconType === 'fa' ? 'Font Awesome类名 (如: fa-github)' : '图片URL (留空自动获取favicon)'
-                }}</label>
-              <input type="text" v-model="currentLink.icon" class="form-control"
-                :placeholder="currentLink.iconType === 'image' ? '留空自动获取favicon' : 'fa-link'" />
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-default" @click="closeLinkModal">
-              取消
-            </button>
-            <button type="button" class="btn btn-primary" @click="saveLink">
-              保存
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 添加/编辑搜索引擎模态框 -->
-    <div v-if="showAddSearchEngineModal || showEditSearchEngineModal" class="modal"
-      @click.self="closeSearchEngineModal">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" @click="closeSearchEngineModal">
-              &times;
-            </button>
-            <h4 class="modal-title">
-              {{ showEditSearchEngineModal ? '编辑搜索引擎' : '添加搜索引擎'
-              }}
-            </h4>
-          </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>搜索引擎名称</label>
-              <input type="text" v-model="currentSearchEngine.name" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>搜索URL (包含查询参数)</label>
-              <input type="text" v-model="currentSearchEngine.searchUrl" class="form-control"
-                placeholder="https://www.google.com/search" />
-            </div>
-            <div class="form-group">
-              <label>查询参数名</label>
-              <input type="text" v-model="currentSearchEngine.queryParam" class="form-control" placeholder="q" />
-            </div>
-            <div class="form-group">
-              <label>图标 (Font Awesome类名)</label>
-              <input type="text" v-model="currentSearchEngine.icon" class="form-control" placeholder="fa-search" />
-            </div>
-            <div class="form-group">
-              <label>首页URL (可选，留空搜索时跳转搜索结果)</label>
-              <input type="text" v-model="currentSearchEngine.homeUrl" class="form-control"
-                placeholder="https://www.google.com" />
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-default" @click="closeSearchEngineModal">
-              取消
-            </button>
-            <button type="button" class="btn btn-primary" @click="saveSearchEngine">
-              保存
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </transition>
+  </div>
   </div>
 
-  <script src="//cdn.jimmyho.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
-  <script src="//cdn.jimmyho.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="https://cdn.jimmyho.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jimmyho.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
   <script>
     (function (i, s, o, g, r, a, m) {
       i["GoogleAnalyticsObject"] = r;

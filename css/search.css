@@ -1,0 +1,292 @@
+/* 统一搜索框与本地收藏建议（js/search.mjs 的 LocalSearch 组件）。
+   颜色、边框与阴影全部来自 css/index.css 的主题变量。 */
+
+.unified-search-form {
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.unified-search-form .input-group {
+  display: flex;
+  width: 100%;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.unified-search-form .search-addon {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 0 12px 0 15px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+}
+
+.unified-search-form .search-icon {
+  color: inherit;
+  font-size: 15px;
+}
+
+.unified-search-form .search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 10px 15px 10px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 14px 14px 0;
+  box-shadow: none;
+  font-size: 16px;
+}
+
+.unified-search-form .search-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.unified-search-form .search-input:hover,
+.unified-search-form .search-input:focus {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.unified-search-form .input-group:focus-within {
+  box-shadow: var(--shadow), 0 0 0 3px var(--hover);
+}
+
+.unified-search-form .input-group:focus-within .search-addon,
+.unified-search-form .search-input:focus {
+  border-color: var(--accent);
+}
+
+.unified-search-form .input-group:focus-within .search-addon {
+  color: var(--accent);
+}
+
+.unified-search-form .search-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+/* 建议浮层：覆盖在搜索引擎标签上方，不挤动下方模块。 */
+.search-results-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: min(60vh, 420px);
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.search-results-header {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-results-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.search-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1px 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  scroll-margin: 4px;
+}
+
+.search-result:hover {
+  background: var(--hover);
+}
+
+.search-result.is-active {
+  background: var(--hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.search-result-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  min-width: 0;
+}
+
+.search-result-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.search-result.is-active .search-result-title {
+  color: var(--accent);
+}
+
+.search-result-host,
+.search-result-aliases,
+.search-result-module {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.search-result-host {
+  font-variant-numeric: tabular-nums;
+}
+
+.search-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  min-width: 0;
+}
+
+.search-result-module {
+  max-width: 100%;
+  padding: 0 7px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-empty {
+  flex: none;
+  margin: 0;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.search-notice {
+  flex: none;
+  padding: 9px 14px;
+  background: var(--hover);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.search-more {
+  flex: none;
+  align-self: center;
+  margin: 2px 10px 8px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.search-more:hover {
+  background: var(--hover);
+}
+
+.search-results-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 9px 14px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.search-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.search-add-engine {
+  padding: 5px 11px;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.search-add-engine:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+
+.search-results-panel button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.search-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  .search-result {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .search-more,
+  .search-add-engine {
+    min-height: 40px;
+  }
+
+  .search-results-panel {
+    max-height: min(64vh, 440px);
+  }
+}

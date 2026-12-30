@@ -1,0 +1,26 @@
+<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<!-- SYNTHETIC / SANITIZED FIXTURE. Not a real browser export; intentionally
+     hostile markup used only to verify that
+     parsing ignores scripts/frames/images, rejects unsafe URLs and never
+     inserts imported content as HTML. No network requests are expected. -->
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>
+<img src="https://tracker.invalid/pixel.png" onerror="alert(1)">
+<script>fetch("https://tracker.invalid/script.js"); document.write('<a href="https://evil.invalid/">evil</a>');</script>
+<iframe src="https://tracker.invalid/frame"></iframe>
+<style>@import url("https://tracker.invalid/style.css");</style>
+<DL><p>
+    <DT><A HREF="https://example.com/safe" ICON="https://tracker.invalid/icon.png" ONCLICK="alert(1)">安全链接</A>
+    <DT><A HREF="javascript:alert(1)">脚本链接</A>
+    <DT><A HREF="data:text/html,&lt;script&gt;alert(1)&lt;/script&gt;">数据链接</A>
+    <DT><A HREF="vbscript:msgbox(1)">VBScript 链接</A>
+    <DT><A HREF="file:///etc/passwd">本地文件</A>
+    <DT><A HREF="mailto:someone@example.com">邮件链接</A>
+    <DT><A HREF="//example.com/protocol-relative">协议相对地址</A>
+    <DT><A HREF="https://example.com/a?x=1&amp;y=2">查询链接</A>
+    <DT><H3>&lt;img src=x onerror=alert(1)&gt;</H3>
+    <DL><p>
+        <DT><A HREF="https://example.com/inside">带注入标题的目录链接</A>
+    </DL><p>
+</DL><p>

@@ -1,0 +1,316 @@
+// 内部拖拽（SortableJS）与页面级外部拖放分流。
+// 组件提供：editMode、modules、searchEngines、$refs、linkRowRefs、sortables、
+// dragging、dropTarget、modalOpen，以及 saveConfig、acceptDrop、notify。
+import { isWebUrl } from "./config.mjs";
+
+const MESSAGES = {
+  multiple: "一次只能拖入一个 HTML 书签文件",
+  folder: "暂不支持拖入文件夹，请拖入 HTML 书签文件或使用粘贴链接",
+  notHtml: "仅支持拖入 HTML 书签文件（.html / .htm）",
+  unreadable: "未识别到可导入的链接，请粘贴链接或导入 HTML 书签文件",
+};
+const ACCEPTED_TYPES = new Set(["text/uri-list", "text/x-moz-url", "text/plain"]);
+const states = new WeakMap();
+
+function stateOf(vm) {
+  let state = states.get(vm);
+  if (!state) states.set(vm, (state = { internal: false, token: 0 }));
+  return state;
+}
+const isInternal = (vm) => states.get(vm)?.internal === true;
+const resetFeedback = (vm) => { vm.dragging = false; vm.dropTarget = null; };
+const markInternal = (vm) => { const state = stateOf(vm); state.internal = true; state.token += 1; resetFeedback(vm); };
+const clearInternal = (vm) => {
+  const state = states.get(vm);
+  if (state) { state.internal = false; state.token += 1; }
+};
+const scheduleCleanup = (vm) => {
+  const state = stateOf(vm);
+  const token = state.token;
+  // 原生 drop 会在 Sortable onEnd 之后继续到达 window，延后到微任务清理。
+  queueMicrotask(() => { if (states.get(vm) === state && state.token === token) state.internal = false; });
+};
+const prefersReducedMotion = () =>
+  globalThis.window?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+const isEditable = (target) =>
+  target?.isContentEditable === true ||
+  Boolean(target?.closest?.("input, textarea, select, [contenteditable]"));
+function isInternalSource(vm, target) {
+  if (!target?.closest) return false;
+  if (target.closest(".link-item, [data-link-id], .panel-drag-icon, .drag-handle")) return true;
+  return Boolean(vm.editMode && target.closest(".link-module, .engine-wrap, .search-engine-tab"));
+}
+function moduleIdFrom(target, modules) {
+  const el = target?.closest?.(".link-module");
+  if (!el) return null;
+  const id = Number(el.getAttribute("data-id"));
+  return modules.some((module) => module.id === id) ? id : null;
+}
+const dragTypes = (dt) => Array.from(dt?.types || []).map((type) => String(type).toLowerCase());
+const hasPayload = (dt) =>
+  dragTypes(dt).length > 0 || (dt?.files?.length || 0) > 0 || (dt?.items?.length || 0) > 0;
+function canAccept(dt) {
+  const types = dragTypes(dt);
+  return types.includes("files") || types.some((type) => ACCEPTED_TYPES.has(type)) || (dt?.files?.length || 0) > 0;
+}
+function containsDirectory(dt) {
+  return Array.from(dt?.items || []).some(
+    (item) => item.kind === "file" && typeof item.webkitGetAsEntry === "function" &&
+      Boolean(item.webkitGetAsEntry()?.isDirectory)
+  );
+}
+function isHtmlFile(file) {
+  const name = String(file?.name || "").toLowerCase();
+  const type = String(file?.type || "").toLowerCase();
+  return type.startsWith("text/html") || /\.html?$/.test(name);
+}
+const splitLines = (text) =>
+  String(text || "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+// uri-list 忽略无效行；text/plain 只在整段均为完整 URL 时采用。
+function parseUrlLines(text, strict) {
+  const entries = [];
+  for (const raw of splitLines(text)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (!isWebUrl(line)) {
+      if (strict) return [];
+      continue;
+    }
+    entries.push({ title: new URL(line).hostname, url: line });
+  }
+  return entries;
+}
+// Firefox text/x-moz-url：地址与标题按行成对出现，缺少标题时回退主机名。
+function parseMozUrl(text) {
+  const entries = [];
+  let current = null;
+  const flush = () => {
+    if (current) entries.push({ title: current.title || current.hostname, url: current.url });
+  };
+  for (const raw of splitLines(text)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (isWebUrl(line)) {
+      flush();
+      current = { url: line, hostname: new URL(line).hostname, title: "" };
+    } else if (current && !current.title) {
+      current.title = line.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+    }
+  }
+  flush();
+  return entries;
+}
+// 按 uri-list → x-moz-url → text/plain 顺序采用首个可用格式，避免重复解析等价载荷。
+function readEntries(dt) {
+  const read = (type) => { try { return dt?.getData?.(type) || ""; } catch (e) { return ""; } };
+  const uriList = parseUrlLines(read("text/uri-list"), false);
+  if (uriList.length) return uriList;
+  const mozUrl = parseMozUrl(read("text/x-moz-url"));
+  if (mozUrl.length) return mozUrl;
+  return parseUrlLines(read("text/plain"), true);
+}
+function moveItem(list, from, to) {
+  if (!Array.isArray(list) || !Number.isInteger(from) || !Number.isInteger(to)) return false;
+  if (from === to || from < 0 || from >= list.length) return false;
+  const [item] = list.splice(from, 1);
+  list.splice(Math.max(0, Math.min(to, list.length)), 0, item);
+  return true;
+}
+// 还原 Sortable 直接移动的 DOM，随后由 Vue 按数据重新渲染。
+function restoreDom(event) {
+  const { from, item, oldIndex } = event || {};
+  if (!from || !item) return;
+  item.remove();
+  from.insertBefore(item, from.children[oldIndex] || null);
+}
+
+export const dragMethods = {
+  initSortable() {
+    this.destroySortables();
+    if (!this.editMode) return;
+    const Sortable = globalThis.Sortable;
+    if (!Sortable) return console.error("Sortable 未加载，无法初始化拖拽");
+    const vm = this;
+    const animation = prefersReducedMotion() ? 0 : 150;
+    const onStart = () => markInternal(vm);
+    const onEnd = (handler) => (event) => {
+      scheduleCleanup(vm);
+      handler(event);
+    };
+    const base = { animation, ghostClass: "sortable-ghost", filter: ".tool", preventOnFilter: false, onStart };
+    const refs = this.$refs || {};
+
+    if (refs.searchEnginesContainer) {
+      this.sortables.push(
+        Sortable.create(refs.searchEnginesContainer, {
+          ...base,
+          draggable: ".engine-wrap",
+          handle: ".drag-handle",
+          onEnd: onEnd((event) => {
+            restoreDom(event);
+            if (moveItem(vm.searchEngines, event.oldIndex, event.newIndex)) vm.saveConfig();
+          }),
+        })
+      );
+    }
+
+    if (refs.modulesContainer) {
+      this.sortables.push(
+        Sortable.create(refs.modulesContainer, {
+          ...base,
+          draggable: ".link-module",
+          handle: ".panel-drag-icon",
+          onEnd: onEnd((event) => {
+            restoreDom(event);
+            if (moveItem(vm.modules, event.oldIndex, event.newIndex)) vm.saveConfig();
+          }),
+        })
+      );
+    }
+
+    for (const module of this.modules) {
+      const row = this.linkRowRefs[module.id];
+      if (!row) continue;
+      this.sortables.push(
+        Sortable.create(row, {
+          ...base,
+          group: "links",
+          draggable: ".link-item",
+          filter: ".tool, .add-link-tile",
+          onEnd: onEnd((event) => {
+            const { from, item, oldIndex } = event;
+            const { row: targetRow, index } = vm.linkDropPosition(event);
+            // 先撤销 Sortable 的 DOM 移动，让 Vue 根据数据重新渲染。
+            item.remove();
+            from.insertBefore(item, from.children[oldIndex] || null);
+            if (from === targetRow && oldIndex === index) return;
+            const target = vm.modules.find((m) => vm.linkRowRefs[m.id] === targetRow);
+            if (!target || !module.links[oldIndex]) return;
+            const [link] = module.links.splice(oldIndex, 1);
+            if (target !== module && target.links.some((l) => l.id === link.id)) {
+              link.id = vm.nextLinkId(target.links);
+            }
+            target.links.splice(index, 0, link);
+            vm.saveConfig();
+          }),
+        })
+      );
+    }
+  },
+
+  destroySortables() {
+    for (const sortable of this.sortables.splice(0)) sortable?.destroy?.();
+    states.delete(this);
+    resetFeedback(this);
+  },
+
+  linkDropPosition({ from, to, oldIndex, newIndex, originalEvent }) {
+    // Sortable 换位后会短暂忽略移动。快速拖动时，原生落点可能已经越过预览位置。
+    if (originalEvent?.type === "drop") {
+      const target = originalEvent.target;
+      const row = target.closest(".link-module .row");
+      const hovered = target.closest(".link-item");
+      const items = row ? [...row.querySelectorAll(".link-item")] : [];
+      if (row && row !== to) {
+        return { row, index: hovered ? items.indexOf(hovered) : items.length };
+      }
+      if (row === from && from === to && hovered) {
+        const index = items.indexOf(hovered);
+        if ((oldIndex < newIndex && index > newIndex) || (oldIndex > newIndex && index < newIndex)) {
+          return { row, index };
+        }
+      }
+    }
+    return { row: to, index: newIndex };
+  },
+
+  nextLinkId(links) {
+    const ids = new Set(links.map((link) => link.id));
+    let id = ids.size + 1;
+    while (ids.has(id)) id++;
+    return id;
+  },
+
+  // 每次 dragstart 开启一次新拖拽，先清掉可能残留的旧来源。
+  onPageDragStart(event) {
+    clearInternal(this);
+    resetFeedback(this);
+    if (isInternalSource(this, event?.target)) markInternal(this);
+  },
+
+  onPageDragOver(event) {
+    if (!event) return;
+    if (isEditable(event.target)) {
+      resetFeedback(this);
+      return;
+    }
+    if (this.modalOpen) {
+      resetFeedback(this);
+      event.preventDefault();
+      return;
+    }
+    if (isInternal(this)) {
+      resetFeedback(this);
+      return;
+    }
+    const dt = event.dataTransfer;
+    if (!dt || !hasPayload(dt)) {
+      resetFeedback(this);
+      return;
+    }
+    // 阻止浏览器把拖入的 URL/文件当作导航打开。
+    event.preventDefault();
+    if (!canAccept(dt)) {
+      resetFeedback(this);
+      return;
+    }
+    this.dragging = true;
+    this.dropTarget = moduleIdFrom(event.target, this.modules) ?? "page";
+    dt.dropEffect = "copy";
+  },
+
+  onPageDragLeave(event) {
+    const related = event?.relatedTarget;
+    // 仍在页面内部移动时由后续 dragover 更新落点。
+    if (related?.ownerDocument?.documentElement?.contains(related)) return;
+    resetFeedback(this);
+  },
+
+  onPageDrop(event) {
+    if (!event) return;
+    if (isEditable(event.target)) {
+      resetFeedback(this);
+      return;
+    }
+    if (this.modalOpen) {
+      resetFeedback(this);
+      event.preventDefault();
+      return;
+    }
+    if (isInternal(this)) {
+      // 内部拖动即使带 URI 数据也交还原拖拽逻辑，绝不新增副本。
+      resetFeedback(this);
+      event.preventDefault();
+      return;
+    }
+    const dt = event.dataTransfer;
+    const moduleId = moduleIdFrom(event.target, this.modules);
+    event.preventDefault();
+    resetFeedback(this);
+    if (dt && containsDirectory(dt)) return this.notify(MESSAGES.folder);
+    const files = Array.from(dt?.files || []);
+    if (files.length > 1) return this.notify(MESSAGES.multiple);
+    if (files.length === 1) {
+      if (!isHtmlFile(files[0])) return this.notify(MESSAGES.notHtml);
+      return this.acceptDrop({ file: files[0], entries: [], moduleId });
+    }
+    const entries = readEntries(dt);
+    if (!entries.length) return this.notify(MESSAGES.unreadable);
+    return this.acceptDrop({ file: null, entries, moduleId });
+  },
+
+  onPageDragEnd() {
+    clearInternal(this);
+    resetFeedback(this);
+  },
+};
