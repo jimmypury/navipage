@@ -22,6 +22,7 @@ const ROOT_FIELDS = new Set([
   "modules",
   "theme",
   "compactMode",
+  "bgFollowTheme",
   "bgColor",
   "bgImageUrl",
   "bgImageData",
@@ -87,6 +88,7 @@ export function userConfig(state = {}) {
     modules: source.modules,
     theme: source.theme,
     compactMode: source.compactMode,
+    bgFollowTheme: source.bgFollowTheme ?? false,
     bgColor: source.bgColor,
     bgImageUrl: source.bgImageUrl,
     bgImageData: source.bgImageData,
@@ -280,9 +282,13 @@ function validateAppearance(raw, origin, legacy, fail) {
     compactMode = false;
   }
 
+  if (hasOwn(raw, "bgFollowTheme") && typeof raw.bgFollowTheme !== "boolean") {
+    fail("bgFollowTheme", "invalid-bg-follow-theme", "bgFollowTheme 必须为布尔值");
+  }
   return {
     theme,
     compactMode,
+    bgFollowTheme: raw.bgFollowTheme ?? false,
     // 缺纯色与原透明度沿用 v2.1.1 默认值；其余新字段按设计默认值补齐。
     bgColor: readColor(raw, "bgColor", "#46a3ff", fail),
     bgOpacity: readBoundedNumber(raw, "bgOpacity", 0.5, fail, {
@@ -758,6 +764,7 @@ export function prepareConfig(raw, source = "import") {
   if (appearance.compactMode !== undefined) {
     value.compactMode = appearance.compactMode;
   }
+  value.bgFollowTheme = appearance.bgFollowTheme;
   value.bgColor = appearance.bgColor;
   value.bgImageUrl = background.bgImageUrl;
   value.bgImageData = background.bgImageData;

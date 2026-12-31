@@ -886,7 +886,7 @@ test("临时回退标记与内部状态不会泄漏到导出配置中", async ()
     assert.equal(Object.hasOwn(exported, "configIsFallback"), false, "导出不应包含 configIsFallback");
     assert.deepEqual(
       Object.keys(exported).sort(),
-      ["bgBlur", "bgColor", "bgImageData", "bgImageUrl", "bgOpacity", "bgOverlayColor", "bgOverlayOpacity", "compactMode", "exportDate", "modules", "schemaVersion", "searchEngines", "selectedSearchEngineId", "theme", "version"],
+      ["bgBlur", "bgColor", "bgFollowTheme", "bgImageData", "bgImageUrl", "bgOpacity", "bgOverlayColor", "bgOverlayOpacity", "compactMode", "exportDate", "modules", "schemaVersion", "searchEngines", "selectedSearchEngineId", "theme", "version"],
       "导出只包含格式 2 规定的公开字段",
     );
   } finally {

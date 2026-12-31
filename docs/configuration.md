@@ -49,10 +49,11 @@
   ],
   "theme": "system",
   "compactMode": false,
-  "bgColor": "#E8EEF7",
+  "bgFollowTheme": true,
+  "bgColor": "#FFFFFF",
   "bgImageUrl": "",
   "bgImageData": "",
-  "bgOpacity": 0.6,
+  "bgOpacity": 1,
   "bgBlur": 0,
   "bgOverlayColor": "#000000",
   "bgOverlayOpacity": 0
@@ -114,6 +115,7 @@
 | --- | --- | --- |
 | `theme` | `light`、`dark`、`system` 之一。 | 新用户首次打开为 `system`。旧版本地配置或旧版导入缺少时迁移为 `light`。预设缺少时不覆盖当前偏好。新格式缺少时取 `system`。系统模式只响应系统变化，不改写偏好。 |
 | `compactMode` | 布尔值。 | 默认 `false`（普通密度）。预设缺少时不覆盖当前偏好。 |
+| `bgFollowTheme` | 布尔值。 | 开发和二次元与游戏预设为 `true`。无图时使用不透明的纯白或纯黑，随实际主题切换。关闭后恢复自定义颜色和不透明度。图片模式独立生效。 |
 | `bgColor` | `#RRGGBB`。 | 缺失时沿用旧默认 `#46a3ff`。有图时作为图片下方的实色底。 |
 | `bgOpacity` | `0`–`1` 的有限数（含两端），界面按 0–100%、步长 1% 编辑，保存为 0–1。 | 缺失时沿用旧默认 `0.5`。显式 `0` 必须保留。有图时表示图片不透明度，无图时表示纯色不透明度。 |
 | `bgBlur` | `0`–`24` 的整数像素。 | 默认 `0`。只在图片模式生效。 |
@@ -138,6 +140,7 @@
 
 - 无 `schemaVersion` 或 `schemaVersion: 1` 按旧版迁移到当前格式。`2` 按现行格式校验。更高版本或非法值整份拒绝并保留原文，由恢复流程处理。
 - 迁移保留已有排序、选中引擎、背景数值和 ID，不改写 `configs/*_old.json` 旧快照。
+- 没有 `bgFollowTheme` 的本地记录若仍匹配两套新预设的原配色、透明度与代表模块，且没有图片、模糊或遮罩，将自动使用黑白背景。其他配置默认关闭此选项。原始存储在加载时保持不变。
 - 旧版本地配置或旧版导入缺少 `theme` 时默认取 `light`（避免旧用户升级当天改变配色）。新用户没有历史配置时默认跟随系统，普通密度、模块展开。
 - 缺失 `collapsed`、`aliases`、`iconType`、`bgBlur`、`bgOverlayColor`、`bgOverlayOpacity` 等新字段按上表补齐。缺失原 `bgColor`、`bgOpacity` 时沿用 `#46a3ff`、`0.5`。显式 `0` 必须保留，超范围或类型错误拒绝。
 - 旧本地配置仅缺 `searchEngines` 或 `modules` 之一时补内置集合并提示。两者都缺失进入恢复状态。旧数据中的空模块标题迁移为“未命名模块 N”，重复链接 ID 保留首个并补新编号。

@@ -855,9 +855,10 @@
       ]
     }
   ],
-  "bgColor": "#1A103C",
+  "bgFollowTheme": true,
+  "bgColor": "#FFFFFF",
   "bgImageUrl": "",
   "bgImageData": "",
-  "bgOpacity": 0.85,
+  "bgOpacity": 1,
   "selectedSearchEngineId": 1
 }

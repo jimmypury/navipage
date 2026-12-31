@@ -26,7 +26,7 @@
 <body>
   <div id="navi" v-cloak>
   <div id="app" :class="{'edit-mode': editMode}" :data-density="compactMode ? 'compact' : 'normal'">
-    <background-layer :settings="previewBackground || backgroundSettings" @error="notify('背景图片加载失败，已显示底色。')"></background-layer>
+    <background-layer :settings="previewBackground || backgroundSettings" :theme="activeTheme" @error="notify('背景图片加载失败，已显示底色。')"></background-layer>
     <main class="container" :inert="modalOpen || null">
       <header class="masthead">
         <h1><i class="fa fa-compass" aria-hidden="true"></i> Jimmy’s Navi</h1>
@@ -172,7 +172,7 @@
                     <p class="muted">外观更改即时生效。使用 / 或 Ctrl + K 聚焦搜索，按 ↑ ↓ 选择收藏，直接回车搜索网络。</p>
                   </section>
                   <section v-show="settingsTab === 'background'" class="settings-section">
-                    <background-editor ref="backgroundEditor" :settings="backgroundSettings" @preview="previewBackground = $event" @apply="applyBackgroundDraft"></background-editor>
+                    <background-editor ref="backgroundEditor" :settings="backgroundSettings" :theme="activeTheme" @preview="previewBackground = $event" @apply="applyBackgroundDraft"></background-editor>
                   </section>
                   <section v-show="settingsTab === 'transfer'" class="settings-section">
                     <bookmark-import ref="bookmarks" :modules="modules" :revision="revision" @merge="mergeBookmarks"></bookmark-import>

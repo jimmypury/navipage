@@ -26,6 +26,7 @@ const readPreset = (key) =>
 const userConfigKeys = [
   "bgBlur",
   "bgColor",
+  "bgFollowTheme",
   "bgImageData",
   "bgImageUrl",
   "bgOpacity",
@@ -46,6 +47,7 @@ const baseConfig = (overrides = {}) => ({
   modules: getDefaultModules(),
   theme: "system",
   compactMode: false,
+  bgFollowTheme: false,
   bgColor: "#E8EEF7",
   bgImageUrl: "",
   bgImageData: "",
@@ -608,6 +610,7 @@ test("外观字段缺失按默认值补齐，显式 0 保留，越界与错型�
   assert.equal(boundaries.value.bgOverlayOpacity, 1);
 
   const invalidCases = [
+    { bgFollowTheme: "false", path: "bgFollowTheme", code: "invalid-bg-follow-theme" },
     { bgColor: "#fff", path: "bgColor", code: "invalid-color" },
     { bgColor: "red", path: "bgColor", code: "invalid-color" },
     { bgColor: null, path: "bgColor", code: "invalid-color" },
@@ -1397,6 +1400,7 @@ test("五份预设按 preset/local/default 载入后链接不丢失且旧 image 
     assert.equal(Object.hasOwn(preset.value, "theme"), false, key);
     assert.equal(Object.hasOwn(preset.value, "compactMode"), false, key);
     assert.equal(preset.value.bgColor, raw.bgColor, key);
+    assert.equal(preset.value.bgFollowTheme, key === "default" || key === "life", key);
     assert.equal(preset.value.bgImageUrl, raw.bgImageUrl, key);
     assert.equal(preset.value.bgImageData, "", key);
     assert.equal(preset.value.bgOpacity, raw.bgOpacity, key);

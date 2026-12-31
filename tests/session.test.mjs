@@ -39,6 +39,31 @@ function setup(t, raw = JSON.stringify(old)) {
   return { storage, host, app: host() };
 }
 
+test("两套已保存的原预设背景自动升级，收藏和自定义背景保持不变", async t => {
+  const { host, storage } = setup(t);
+  for (const [name, bgColor, bgOpacity] of [["default", "#E8EEF7", 0.6], ["life", "#1A103C", 0.85]]) {
+    const saved = prepareConfig(await readPreset(name), "default").value;
+    delete saved.bgFollowTheme;
+    Object.assign(saved, { bgColor, bgOpacity, theme: "dark" });
+    saved.modules.reverse();
+    saved.modules[0].links[0].title = "我的收藏";
+    for (const [changes, follow] of [
+      [{}, true], [{bgColor: "#abcdef"}, false], [{bgOpacity: 0.25}, false],
+      [{bgImageUrl: "https://example.org/p.png"}, false], [{bgFollowTheme: false}, false],
+    ]) {
+      const app = host();
+      storage.raw = JSON.stringify({ ...saved, ...changes });
+      await app.loadConfig();
+      assert.equal(app.bgFollowTheme, follow);
+      assert.deepEqual(app.modules, saved.modules);
+      assert.equal(app.theme, "dark");
+      assert.equal(app.bgColor, follow ? "#FFFFFF" : changes.bgColor ?? bgColor);
+      assert.equal(app.bgOpacity, follow ? 1 : changes.bgOpacity ?? bgOpacity);
+      assert.equal(storage.writes, 0);
+    }
+  }
+});
+
 test("读权限恢复之前和之后，所有临时编辑都不能覆盖未读原文", async t => {
   const { app, storage } = setup(t);
   storage.denied = true;

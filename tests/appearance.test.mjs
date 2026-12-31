@@ -100,9 +100,25 @@ test("T08 纯色保留零值，图片仅改变图片层透明度，失效网址�
   }
 });
 
-test("T09/T13 预览仅含七个背景字段，提交发出快照，失败保留草稿，重置撤销预览", () => {
+test("自动背景随主题使用纯白或纯黑，图片和自定义纯色仍可独立设置", () => {
+  const settings = { bgFollowTheme: true, bgColor: "#805020", bgOpacity: 0.35 };
+  for (const [theme, dark, backgroundColor] of [
+    ["light", true, "#FFFFFF"], ["dark", false, "#000000"],
+    ["system", true, "#000000"], ["system", false, "#FFFFFF"],
+  ]) {
+    const { base } = resolveAppearance({ ...settings, theme }, dark).background;
+    assert.deepEqual(base, { backgroundColor, opacity: 1 });
+  }
+  const image = resolveAppearance({ ...settings, theme: "dark", bgImageUrl: remote }).background;
+  assert.equal(image.image.opacity, 0.35);
+  assert.equal(image.base.backgroundColor, "#805020");
+  const custom = resolveAppearance({ ...settings, bgFollowTheme: false, theme: "dark" }).background;
+  assert.deepEqual(custom.base, { backgroundColor: "#805020", opacity: 0.35 });
+});
+
+test("T09/T13 预览仅含背景字段，提交发出快照，失败保留草稿，重置撤销预览", () => {
   const host = editor({ theme: "system", modules: [], bgImageUrl: remote });
-  assert.deepEqual(Object.keys(host.settings), ["bgColor", "bgImageUrl", "bgImageData", "bgOpacity", "bgBlur", "bgOverlayColor", "bgOverlayOpacity"]);
+  assert.deepEqual(Object.keys(host.settings), ["bgFollowTheme", "bgColor", "bgImageUrl", "bgImageData", "bgOpacity", "bgBlur", "bgOverlayColor", "bgOverlayOpacity"]);
   assert.equal(host.dirty, false);
   host.update({ bgOpacity: 0, bgBlur: 5 });
   const expected = { ...host.settings, bgOpacity: 0, bgBlur: 5 };

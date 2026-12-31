@@ -24,7 +24,24 @@ function fallback(theme = "system") {
 function summary(data) {
   const count = data.modules.reduce((total, mod) => total + mod.links.length, 0);
   const theme = { light: "浅色", dark: "深色", system: "跟随系统" }[data.theme];
-  return `${data.modules.length} 个模块，${count} 条链接，${data.searchEngines.length} 个引擎\n${theme} · ${data.compactMode ? "紧凑" : "普通"} · ${data.bgImageUrl || data.bgImageData ? "图片" : data.bgColor}`;
+  const background = data.bgImageUrl || data.bgImageData ? "图片" : data.bgFollowTheme ? "黑白背景随主题" : data.bgColor;
+  return `${data.modules.length} 个模块，${count} 条链接，${data.searchEngines.length} 个引擎\n${theme} · ${data.compactMode ? "紧凑" : "普通"} · ${background}`;
+}
+
+// 旧版只保存展开后的配置，没有预设标识。按原始配色和代表模块识别，
+// 仅升级默认背景。保留链接、排序、用户指定的主题和自定义图片。
+function upgradePresetBackground(raw, value) {
+  if (Object.hasOwn(raw, "bgFollowTheme") || value.bgImageUrl || value.bgImageData ||
+      value.bgBlur || value.bgOverlayOpacity) return;
+  const color = value.bgColor.toUpperCase();
+  const titles = new Set(value.modules.map(m => m.title));
+  const development = color === "#E8EEF7" && value.bgOpacity === 0.6 &&
+    titles.has("高频工作台") && titles.has("代码托管与 CI/CD");
+  const life = color === "#1A103C" && value.bgOpacity === 0.85 &&
+    titles.has("番剧与正版观看") && titles.has("动画数据库与资讯");
+  if (development || life) {
+    Object.assign(value, { bgFollowTheme: true, bgColor: "#FFFFFF", bgOpacity: 1 });
+  }
 }
 
 function problemsText(items) {
@@ -36,6 +53,7 @@ function parseLocal(raw) {
     const data = JSON.parse(raw);
     const result = prepareConfig(data, "local");
     if (result.errors.length) return { error: problemsText(result.errors) };
+    upgradePresetBackground(data, result.value);
     const temporary = data.isFallback === true && JSON.stringify(result.value) ===
       JSON.stringify(fallback(data.schemaVersion === 2 ? "system" : "light"));
     return { ...result, temporary, legacy: data.schemaVersion !== 2 };

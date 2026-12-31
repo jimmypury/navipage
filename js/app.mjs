@@ -51,7 +51,11 @@ export const appOptions = {
     },
   },
   watch: {
-    activeTheme(theme) { document.documentElement.dataset.theme = theme; },
+    activeTheme: {
+      immediate: true,
+      flush: "sync",
+      handler(theme) { document.documentElement.dataset.theme = theme; },
+    },
     pending: { flush: "post", handler() { this.focusPrompt(); } },
     pendingAction: { flush: "post", handler() { this.focusPrompt(); } },
     moduleIds: { flush: "post", handler() { if (this.editMode) this.initSortable(); } },
@@ -60,7 +64,6 @@ export const appOptions = {
   },
   async mounted() {
     this.stopTheme = watchSystemTheme(value => { this.systemDark = value; });
-    document.documentElement.dataset.theme = this.activeTheme;
     for (const [event, method] of Object.entries(dropEvents)) window.addEventListener(event, this[method], true);
     await this.loadConfig();
     this.ready = true;

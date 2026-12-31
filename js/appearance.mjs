@@ -24,6 +24,7 @@ export function watchSystemTheme(callback) {
 
 export function backgroundFields(state = {}) {
   return {
+    bgFollowTheme: state.bgFollowTheme ?? false,
     bgColor: state.bgColor ?? "#46a3ff",
     bgImageUrl: state.bgImageUrl ?? "",
     bgImageData: state.bgImageData ?? "",
@@ -40,12 +41,16 @@ export function resolveAppearance(settings = {}, systemDark = false) {
   const bg = backgroundFields(settings);
   const source = bg.bgImageData || bg.bgImageUrl;
   const blur = source ? bg.bgBlur : 0;
+  const follow = bg.bgFollowTheme && !source;
   return {
     theme,
     variables: { ...colors[theme] },
     background: {
       source,
-      base: { backgroundColor: bg.bgColor, opacity: source ? 1 : bg.bgOpacity },
+      base: {
+        backgroundColor: follow ? (dark ? "#000000" : "#FFFFFF") : bg.bgColor,
+        opacity: source || follow ? 1 : bg.bgOpacity,
+      },
       image: { opacity: bg.bgOpacity, filter: blur ? `blur(${blur}px)` : "none", inset: `${-3 * blur}px` },
       overlay: { backgroundColor: bg.bgOverlayColor, opacity: source ? bg.bgOverlayOpacity : 0 },
     },
@@ -53,10 +58,10 @@ export function resolveAppearance(settings = {}, systemDark = false) {
 }
 
 export const BackgroundLayer = {
-  props: { settings: { type: Object, required: true } },
+  props: { settings: { type: Object, required: true }, theme: String },
   emits: ["error", "load"],
   computed: {
-    layers() { return resolveAppearance(this.settings).background; },
+    layers() { return resolveAppearance({ ...this.settings, theme: this.theme }).background; },
   },
   // 来源决定图片模式。即使加载失败，也保留实色底和遮罩，隐藏损坏图标。
   template: `
@@ -134,7 +139,7 @@ function sameBackground(a, b) {
 
 export const BackgroundEditor = {
   components: { BackgroundLayer },
-  props: { settings: { type: Object, required: true } },
+  props: { settings: { type: Object, required: true }, theme: String },
   emits: ["preview", "apply"],
   expose: ["dirty", "canApply", "reset", "apply"],
   data() {
@@ -237,7 +242,7 @@ export const BackgroundEditor = {
   template: `
     <section class="bg-editor" aria-label="背景设置">
       <div class="bg-summary">
-        <background-layer :settings="draft" @error="previewFailed = true" @load="previewFailed = false"></background-layer>
+        <background-layer :settings="draft" :theme="theme" @error="previewFailed = true" @load="previewFailed = false"></background-layer>
         <div aria-live="polite" aria-atomic="true">
           <strong>{{ draft.bgImageData ? '本地图片' : hasImage ? '网络图片' : '纯色背景' }}</strong>
           <p v-if="hasImage && previewFailed">图片暂时无法显示，已保留底色和遮罩。</p>
@@ -278,7 +283,11 @@ export const BackgroundEditor = {
         </div>
       </div>
 
-      <div class="bg-adjustments">
+      <label v-if="!hasImage">
+        <input type="checkbox" :checked="draft.bgFollowTheme" @change="update({ bgFollowTheme: $event.target.checked })" />
+        纯色背景跟随主题（浅色纯白，深色纯黑）
+      </label>
+      <div v-if="hasImage || !draft.bgFollowTheme" class="bg-adjustments">
         <label class="bg-color">背景颜色
           <span><input type="color" aria-label="背景颜色" :value="draft.bgColor" @input="update({ bgColor: $event.target.value })" />{{ draft.bgColor.toUpperCase() }}</span>
         </label>
