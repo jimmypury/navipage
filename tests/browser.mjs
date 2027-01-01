@@ -265,6 +265,7 @@ try {
     [[{ mimeType: "text/uri-list", data: baidu }], "百度"],
     [[{ mimeType: "text/uri-list", data: baidu }, { mimeType: "text/plain", data: "我的中文收藏" }], "我的中文收藏"],
     [[{ mimeType: "text/html", data: `<a href="${baidu}" title="中文搜索">www.baidu.com</a>` }], "中文搜索"],
+    [[{ mimeType: "text/uri-list", data: baidu }, { mimeType: "text/html", data: `<a href="${baidu}">搜索入口</a><img src="https://ignored.example/">` }], "搜索入口"],
   ]) {
     for (const type of ["dragEnter", "dragOver", "drop"]) {
       await cdp.send("Input.dispatchDragEvent", { ...drag, type, data: { items, dragOperationsMask: 3 } });
@@ -273,7 +274,6 @@ try {
     assert.equal(await page.inputValue("#link-title"), expected);
     await close();
   }
-  await cdp.detach();
   await first.evaluate(el => {
     const data = new DataTransfer();
     data.items.add(new File(["[InternetShortcut]\r\nURL=https://shortcut.example/"], "Edge.url"));
@@ -294,6 +294,36 @@ try {
   await close();
   assert.deepEqual(await state(), previous);
   console.log("PASS link-only drop, InternetShortcut, paste and cancel");
+
+  // Edge 收藏夹栏的两个字符串都是 URL，只有原生 URI 的 title 携带书签名。
+  const favoriteUrl = "https://ccf.atomin.cc/";
+  const favorite = async (title, end = "drop") => {
+    const items = [
+      { mimeType: "text/plain", data: favoriteUrl },
+      { mimeType: "text/uri-list", data: favoriteUrl, title },
+    ];
+    for (const type of ["dragEnter", "dragOver", end]) {
+      await cdp.send("Input.dispatchDragEvent", { type, x: drag.x, y: drag.y, data: { items, dragOperationsMask: 19 } });
+    }
+    // 协议取消外部拖动不发出 dragleave，恢复鼠标操作后也不能留下遮挡页面的元素。
+    if (end === "dragCancel") await page.mouse.move(drag.x + 1, drag.y);
+    await page.waitForSelector(".bookmark-drop-reader, .drop-hint", { state: "detached" });
+  };
+  await favorite("已取消的收藏", "dragCancel");
+  assert.equal(await modal.count(), 0);
+  await favorite("CCF会议期刊");
+  assert.equal(await page.inputValue("#link-title"), "CCF会议期刊");
+  assert.equal(await page.inputValue("#link-url"), favoriteUrl);
+  assert.equal(await page.inputValue("#target-module"), "2");
+  await save();
+  const savedFavorite = await state();
+  assert.equal(savedFavorite.modules[1].links.at(-1).title, "CCF会议期刊");
+  await favorite("我的论文速查");
+  assert.equal(await page.inputValue("#link-title"), "我的论文速查");
+  await close();
+  assert.deepEqual(await state(), savedFavorite);
+  await cdp.detach();
+  console.log("PASS native bookmark titles, target module, same-URL rename and cancelled drag");
 
   const preview = async name => {
     await page.setInputFiles(".bm-file-input", resolve(root, `tests/fixtures/bookmarks/${name}.html`));

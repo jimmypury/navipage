@@ -101,6 +101,7 @@ h1 i { color: var(--accent); margin-right: 6px; }
 .add-module-btn:hover, .add-link-tile:hover { background: var(--hover); }
 .sortable-ghost { opacity: .35; background: var(--hover); }
 .drop-active { outline: 3px dashed var(--accent); }
+.bookmark-drop-reader { position: fixed; inset: 0; z-index: 1201; opacity: 0; overflow: hidden; caret-color: transparent; }
 .empty, footer { color: var(--muted); text-align: center; padding: 20px; margin: var(--gap) 0; }
 footer { font-size: 13px; }
 footer p { margin: 0 0 5px; }

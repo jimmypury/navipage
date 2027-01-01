@@ -19,7 +19,15 @@ function stateOf(vm) {
   return state;
 }
 const isInternal = (vm) => states.get(vm)?.internal === true;
-const resetFeedback = (vm) => { vm.dragging = false; vm.dropTarget = null; };
+function resetFeedback(vm) {
+  const state = states.get(vm);
+  if (state?.reader) {
+    state.reader.remove();
+    state.reader = null;
+  }
+  vm.dragging = false;
+  vm.dropTarget = null;
+}
 const markInternal = (vm) => { const state = stateOf(vm); state.internal = true; state.token += 1; resetFeedback(vm); };
 const clearInternal = (vm) => {
   const state = states.get(vm);
@@ -58,6 +66,56 @@ function externalEffect(allowed) {
   if (allowed === "none" || allowed === "move") return "none";
   return "copy";
 }
+
+// Edge / Chromium 会把收藏名附在 URI 上。getData 只能读到网址，原生富文本
+// 拖放生成的锚点才有这个名称。仅对允许复制的纯网址启用，绝不接收外部 HTML。
+function isBookmarkDrag(event) {
+  const dt = event.dataTransfer;
+  const types = dragTypes(dt);
+  return event.isTrusted && externalEffect(dt.effectAllowed) === "copy" &&
+    types.includes("text/uri-list") && types.every(t => t === "text/uri-list" || t === "text/plain");
+}
+function prepareReader(vm) {
+  const state = stateOf(vm);
+  if (state.reader) return;
+  const reader = document.createElement("div");
+  reader.className = "bookmark-drop-reader";
+  reader.contentEditable = "true";
+  reader.tabIndex = -1;
+  reader.spellcheck = false;
+  // 在浏览器界面取消拖动时，网页有时收不到 dragleave 或 dragend。
+  reader.onpointermove = reader.onpointerdown = () => resetFeedback(vm);
+  document.body.append(reader);
+  state.reader = reader;
+}
+function underlyingTarget(vm, event) {
+  const reader = states.get(vm)?.reader;
+  if (!reader || event.target !== reader) return event.target;
+  return document.elementsFromPoint(event.clientX, event.clientY).find(el => el !== reader);
+}
+function receiveBookmark(vm, event, moduleId) {
+  const state = states.get(vm);
+  const reader = state?.reader;
+  if (!reader || event.target !== reader || !isBookmarkDrag(event)) return false;
+  const dt = event.dataTransfer;
+  const url = readData(dt, "text/uri-list").trim();
+  const plain = readData(dt, "text/plain").trim();
+  const key = urlKey(url);
+  if (!key || (plain && urlKey(plain) !== key) || dt.files.length) return false;
+
+  // 先让浏览器完成默认插入，再核对地址并仅读取文字。没有生成锚点时照常回退。
+  reader.onpointermove = reader.onpointerdown = null;
+  setTimeout(() => {
+    if (state.reader !== reader) return;
+    const anchor = reader.querySelector("a[href]");
+    const title = anchor && urlKey(anchor.getAttribute("href")) === key && readableTitle(anchor.textContent, url);
+    resetFeedback(vm);
+    const entry = { url, title: title || localTitles(vm.modules).get(key) || siteTitle(url) };
+    vm.acceptDrop({ file: null, entries: [entry], moduleId });
+  }, 0);
+  return true;
+}
+
 function containsDirectory(dt) {
   return Array.from(dt?.items || []).some(
     (item) => item.kind === "file" && typeof item.webkitGetAsEntry === "function" &&
@@ -145,10 +203,14 @@ function singleTitle(dt, text, url) {
   return "";
 }
 
+function readData(dt, type) {
+  try { return dt?.getData?.(type) || ""; } catch { return ""; }
+}
+
 // Edge 可以同时给出网址、HTML 锚点和一个虚拟文件。同步读取字符串，
 // 离开 drop 事件后浏览器会收回对 DataTransfer 的访问权限。
 export function readEntries(dt, modules = []) {
-  const read = (type) => { try { return dt?.getData?.(type) || ""; } catch (e) { return ""; } };
+  const read = type => readData(dt, type);
   let uriList = parseUrlLines(read("text/uri-list"), false);
   if (!uriList.length) uriList = parseUrlLines(read("URL"), false);
   const mozUrl = parseMozUrl(read("text/x-moz-url"));
@@ -288,8 +350,8 @@ export const dragMethods = {
 
   destroySortables() {
     for (const sortable of this.sortables.splice(0)) sortable?.destroy?.();
-    states.delete(this);
     resetFeedback(this);
+    states.delete(this);
   },
 
   linkDropPosition({ from, to, oldIndex, newIndex, originalEvent }) {
@@ -328,7 +390,8 @@ export const dragMethods = {
 
   onPageDragOver(event) {
     if (!event) return;
-    if (isEditable(event.target)) {
+    const target = underlyingTarget(this, event);
+    if (isEditable(target)) {
       resetFeedback(this);
       return;
     }
@@ -346,15 +409,16 @@ export const dragMethods = {
       resetFeedback(this);
       return;
     }
-    // 阻止浏览器把拖入的 URL/文件当作导航打开。
-    event.preventDefault();
+    // 富文本落点需要保留 dragover 和 drop 的默认行为才能获得原生标题。
+    if (isBookmarkDrag(event)) prepareReader(this);
+    else event.preventDefault();
     dt.dropEffect = externalEffect(dt.effectAllowed);
     if (!canAccept(dt) || dt.dropEffect === "none") {
       resetFeedback(this);
       return;
     }
     this.dragging = true;
-    this.dropTarget = moduleIdFrom(event.target, this.modules) ?? "page";
+    this.dropTarget = moduleIdFrom(target, this.modules) ?? "page";
   },
 
   onPageDragLeave(event) {
@@ -366,7 +430,8 @@ export const dragMethods = {
 
   onPageDrop(event) {
     if (!event) return;
-    if (isEditable(event.target)) {
+    const target = underlyingTarget(this, event);
+    if (isEditable(target)) {
       resetFeedback(this);
       return;
     }
@@ -382,10 +447,11 @@ export const dragMethods = {
       return;
     }
     const dt = event.dataTransfer;
-    const moduleId = moduleIdFrom(event.target, this.modules);
+    const moduleId = moduleIdFrom(target, this.modules);
+    const token = ++stateOf(this).token;
+    if (receiveBookmark(this, event, moduleId)) return;
     event.preventDefault();
     resetFeedback(this);
-    const token = ++stateOf(this).token;
     if (dt && containsDirectory(dt)) return this.notify(MESSAGES.folder);
     const files = Array.from(dt?.files || []);
     if (files.length === 1 && isHtmlFile(files[0]) && !/\.(url|website)$/i.test(files[0].name)) {
